@@ -18,6 +18,10 @@ public class MonitoramentoScreen extends JPanel {
     private DefaultTableModel modelHistorico;
     private JTable            tabelaAtivos;
 
+    // campos para poder atualizar o combo de animais ao trocar de fazenda
+    private JComboBox<String> cAnimalCriar;
+    private List<Animal>      animaisCriar = new java.util.ArrayList<>();
+
     // ── Ícone SVG helper ──────────────────────────────────────────────────────
     private static FlatSVGIcon ico(String name, int size) {
         try {
@@ -39,6 +43,19 @@ public class MonitoramentoScreen extends JPanel {
     public void atualizarDados() {
         carregarAlertasAtivos();
         carregarHistorico();
+        recarregarComboCriar();
+    }
+
+    private void recarregarComboCriar() {
+        if (cAnimalCriar == null) return;
+        animaisCriar = animaisDaFazenda();
+        cAnimalCriar.removeAllItems();
+        if (animaisCriar.isEmpty()) {
+            cAnimalCriar.addItem("Nenhum animal");
+        } else {
+            for (Animal a : animaisCriar)
+                cAnimalCriar.addItem(a.getNome() + " #" + a.getNumeroBrinco());
+        }
     }
 
     private JPanel criarConteudo() {
@@ -120,24 +137,16 @@ public class MonitoramentoScreen extends JPanel {
 
     private List<Alerta> alertasDaFazenda() {
         Fazenda fa = backend.getFazendaAtiva();
-        List<Alerta> todos = backend.alertaService.listarAtivos();
-        if (fa == null) return todos;
-        return todos.stream()
-                .filter(a -> a.getAnimal() != null
-                        && a.getAnimal().getFazendaId() != null
-                        && fa.getId() == a.getAnimal().getFazendaId())
-                .collect(java.util.stream.Collectors.toList());
+        // CORREÇÃO: filtra no banco via JOIN, sem depender de lazy load em memória
+        if (fa == null) return backend.alertaService.listarAtivos();
+        return backend.alertaService.listarAtivosPorFazenda(fa.getId());
     }
 
     private List<Alerta> historicosDaFazenda() {
         Fazenda fa = backend.getFazendaAtiva();
-        List<Alerta> todos = backend.alertaService.listarTodos();
-        if (fa == null) return todos;
-        return todos.stream()
-                .filter(a -> a.getAnimal() != null
-                        && a.getAnimal().getFazendaId() != null
-                        && fa.getId() == a.getAnimal().getFazendaId())
-                .collect(java.util.stream.Collectors.toList());
+        // CORREÇÃO: filtra no banco via JOIN, sem depender de lazy load em memória
+        if (fa == null) return backend.alertaService.listarTodos();
+        return backend.alertaService.listarTodosPorFazenda(fa.getId());
     }
 
     // ── Aba Alertas Ativos ────────────────────────────────────────────────────
@@ -213,8 +222,12 @@ public class MonitoramentoScreen extends JPanel {
         btnR.setIcon(ico("check", 16));
         btnR.setIconTextGap(6);
         btnR.addActionListener(e -> {
+            if (tabelaAtivos == null) return;
             int row = tabelaAtivos.getSelectedRow();
-            if (row < 0) return;
+            if (row < 0) {
+                JOptionPane.showMessageDialog(this, "Selecione um alerta!", "Aviso", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
             List<Alerta> ativos = alertasDaFazenda();
             if (row < ativos.size()) {
                 backend.alertaService.resolverAlerta(ativos.get(row).getId());
@@ -257,10 +270,11 @@ public class MonitoramentoScreen extends JPanel {
         card.add(secHeader);
         card.add(Box.createVerticalStrut(14));
 
-        List<Animal> animais = animaisDaFazenda();
-        String[] nomes = animais.stream()
+        animaisCriar = animaisDaFazenda();
+        String[] nomes = animaisCriar.stream()
                 .map(a -> a.getNome() + " #" + a.getNumeroBrinco()).toArray(String[]::new);
-        JComboBox<String> cAnimal = nomes.length > 0 ? Tema.criarCombo(nomes) : Tema.criarCombo("Nenhum");
+        cAnimalCriar = nomes.length > 0 ? Tema.criarCombo(nomes) : Tema.criarCombo("Nenhum");
+        JComboBox<String> cAnimal = cAnimalCriar;  // alias local para o restante do método
         JComboBox<String> cTipo   = Tema.criarCombo("FORA_DA_AREA", "BATERIA_BAIXA", "SEM_SINAL", "RETORNOU");
         JTextField        cMsg    = Tema.criarCampo("Descreva o alerta...");
 
@@ -284,8 +298,8 @@ public class MonitoramentoScreen extends JPanel {
         btnCriar.setIconTextGap(6);
         btnCriar.addActionListener(e -> {
             int idx = cAnimal.getSelectedIndex();
-            if (animais.isEmpty() || idx < 0) return;
-            Animal a   = animais.get(idx);
+            if (animaisCriar.isEmpty() || idx < 0) return;
+            Animal a   = animaisCriar.get(idx);
             String ts  = cTipo.getSelectedItem().toString();
             String msg = cMsg.getText().trim();
             if (msg.isEmpty() || msg.equals("Descreva o alerta..."))
@@ -386,12 +400,29 @@ public class MonitoramentoScreen extends JPanel {
     }
 
     // ── Ações ─────────────────────────────────────────────────────────────────
+
+    // ── CORREÇÃO: resolverTodos() agora filtra pelos alertas da fazenda ativa ─
+    // O método original chamava backend.alertaService.resolverTodos() sem filtro,
+    // resolvendo alertas de TODAS as fazendas no banco.
     private void resolverTodos() {
-        backend.alertaService.resolverTodos();
+        List<Alerta> ativosDaFazenda = alertasDaFazenda();
+        if (ativosDaFazenda.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Não há alertas ativos para resolver.",
+                    "Aviso", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Resolver " + ativosDaFazenda.size() + " alerta(s) desta fazenda?",
+                "Confirmar", JOptionPane.YES_NO_OPTION);
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        for (Alerta a : ativosDaFazenda) {
+            backend.alertaService.resolverAlerta(a.getId());
+        }
         carregarAlertasAtivos();
         carregarHistorico();
         LogAtividades.registrar(backend.authService.getUsuarioLogado(),
-                "Resolveu todos os alertas da fazenda ativa");
+                "Resolveu todos os alertas da fazenda ativa (" + ativosDaFazenda.size() + ")");
         JOptionPane.showMessageDialog(this, "Todos os alertas foram resolvidos!",
                 "OK", JOptionPane.INFORMATION_MESSAGE);
     }

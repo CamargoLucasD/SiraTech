@@ -125,6 +125,23 @@ public class MapaPanel extends JPanel {
         return modoAoVivo;
     }
 
+    /**
+     * Troca a fazenda exibida no mapa.
+     * Para o timer anterior e reinicia o modo ao vivo com a nova fazenda.
+     */
+    public void trocarFazenda(RastreamentoService rastreamentoService, Fazenda novaFazenda) {
+        pararModoAoVivo();
+        // Enfileira a limpeza na EDT para garantir execução após qualquer invokeLater pendente
+        SwingUtilities.invokeLater(() -> {
+            posDentro.clear(); nomDentro.clear();
+            posFora.clear();   nomFora.clear();
+            repaint();
+            if (novaFazenda != null) {
+                iniciarModoAoVivo(rastreamentoService, novaFazenda);
+            }
+        });
+    }
+
     // ══════════════════════════════════════════════════════════════════════════
     // Modo Estático — API pública
     // ══════════════════════════════════════════════════════════════════════════
@@ -164,12 +181,19 @@ public class MapaPanel extends JPanel {
 
     private void atualizarDosBanco(RastreamentoService rastreamentoService) {
         if (fazendaAtiva == null) return;
+
+        // Captura o ID da fazenda ativa no momento da chamada para evitar race condition
+        final int fazendaIdEsperado = fazendaAtiva.getId();
+
         try {
             List<Localizacao> recentes = rastreamentoService.buscarUltimasPosicoes(200);
 
             Map<Integer, Localizacao> porAnimal = new HashMap<>();
             for (Localizacao loc : recentes) {
                 if (loc.getAnimal() == null) continue;
+                // Filtra apenas animais da fazenda ativa — evita vacas de outras fazendas aparecerem
+                if (loc.getAnimal().getFazendaId() == null
+                        || loc.getAnimal().getFazendaId().intValue() != fazendaIdEsperado) continue;
                 porAnimal.putIfAbsent(loc.getAnimal().getId(), loc);
             }
 
@@ -194,6 +218,8 @@ public class MapaPanel extends JPanel {
             }
 
             SwingUtilities.invokeLater(() -> {
+                // Se a fazenda trocou novamente enquanto buscava, descarta o resultado antigo
+                if (fazendaAtiva == null || fazendaAtiva.getId() != fazendaIdEsperado) return;
                 posDentro = novoDentro;
                 nomDentro = nomNovoDentro;
                 posFora   = novoFora;

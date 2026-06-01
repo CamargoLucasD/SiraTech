@@ -16,21 +16,31 @@ public class HistoricoVetService {
         return h;
     }
 
+    // CORREÇÃO: JOIN FETCH carrega animal e fazenda na mesma query
     public List<HistoricoVet> listarPorFazenda(int fazendaId) {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            Query<HistoricoVet> q = session.createQuery(
-                    "FROM HistoricoVet h WHERE h.fazenda.id = :fid ORDER BY h.dataAtendimento DESC", HistoricoVet.class);
-            q.setParameter("fid", fazendaId);
-            return q.list();
+            return session.createQuery(
+                    "SELECT DISTINCT h FROM HistoricoVet h " +
+                    "LEFT JOIN FETCH h.animal " +
+                    "WHERE h.fazenda.id = :fid " +
+                    "ORDER BY h.dataAtendimento DESC",
+                    HistoricoVet.class)
+                    .setParameter("fid", fazendaId)
+                    .list();
         } catch (Exception e) { e.printStackTrace(); return new ArrayList<>(); }
     }
 
+    // CORREÇÃO: JOIN FETCH carrega fazenda e animal
     public List<HistoricoVet> listarPorAnimal(int animalId) {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            Query<HistoricoVet> q = session.createQuery(
-                    "FROM HistoricoVet h WHERE h.animal.id = :aid ORDER BY h.dataAtendimento DESC", HistoricoVet.class);
-            q.setParameter("aid", animalId);
-            return q.list();
+            return session.createQuery(
+                    "SELECT h FROM HistoricoVet h " +
+                    "LEFT JOIN FETCH h.fazenda " +
+                    "WHERE h.animal.id = :aid " +
+                    "ORDER BY h.dataAtendimento DESC",
+                    HistoricoVet.class)
+                    .setParameter("aid", animalId)
+                    .list();
         } catch (Exception e) { e.printStackTrace(); return new ArrayList<>(); }
     }
 

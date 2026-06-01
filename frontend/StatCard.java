@@ -66,11 +66,15 @@ public class StatCard extends JPanel {
 
         // Valor principal em destaque
         lblValor = Tema.criarLabel(valor, Tema.F_BIG, corValor);
+        lblValor.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblValor.setHorizontalAlignment(SwingConstants.CENTER);
         inner.add(lblValor);
         inner.add(Box.createVerticalStrut(5));
 
         // Sublabel descritivo
         JLabel lblSub = Tema.criarLabel(sub, Tema.F_SMALL, Tema.TEXT3);
+        lblSub.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblSub.setHorizontalAlignment(SwingConstants.CENTER);
         inner.add(lblSub);
 
         add(inner, BorderLayout.CENTER);

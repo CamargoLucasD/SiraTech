@@ -6,6 +6,8 @@ import java.awt.*;
 import java.awt.event.*;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import javax.swing.text.MaskFormatter;
+import java.text.ParseException;
 import java.util.*;
 import java.util.List;
 import javax.swing.*;
@@ -17,14 +19,22 @@ public class SaudeScreen extends JPanel {
     private final MainFrame mainFrame;
 
     private JComboBox<String> cAnimalV, cVacinaV;
-    private JTextField        cDataV, cProxV, cVetV, cObsV;
+    private JFormattedTextField cDataV, cProxV;
+    private JTextField           cVetV, cObsV;
     private DefaultTableModel modelVacinas;
     private JTable            tabelaVacinas;
     private int               vacinaEditandoId = 0;
 
     private JComboBox<String> cAnimalH;
-    private JTextField        cDataH, cProcH, cVetH, cObsH;
+    private JFormattedTextField cDataH;
+    private JTextField           cProcH, cVetH, cObsH;
     private DefaultTableModel modelHistorico;
+    // ── CORREÇÃO 1: promovida a campo para que excluirHistoricoSelecionado() acesse ──
+    private JTable            tabelaHistorico;
+
+    // Cache das listas de animais — atualizado em atualizarDados()
+    private List<Animal> animaisVacina  = new ArrayList<>();
+    private List<Animal> animaisHistorico = new ArrayList<>();
 
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -46,9 +56,36 @@ public class SaudeScreen extends JPanel {
         add(criarConteudo(), BorderLayout.CENTER);
     }
 
+    // ── CORREÇÃO 2: atualizarDados() também repopula os combos de animal ──────
     public void atualizarDados() {
+        Fazenda fa = backend.getFazendaAtiva();
+        List<Animal> animais = fa != null
+                ? backend.animalService.listarPorFazenda(fa.getId())
+                : backend.animalService.listarTodos();
+
+        animaisVacina    = animais;
+        animaisHistorico = animais;
+
+        String[] nomes = animais.stream()
+                .map(a -> a.getNome() + " #" + a.getNumeroBrinco())
+                .toArray(String[]::new);
+
+        repopularCombo(cAnimalV, nomes);
+        repopularCombo(cAnimalH, nomes);
+
         carregarVacinas();
         carregarHistorico();
+    }
+
+    /** Repopula um combo sem disparar eventos desnecessários. */
+    private void repopularCombo(JComboBox<String> combo, String[] itens) {
+        if (combo == null) return;
+        combo.removeAllItems();
+        if (itens.length == 0) {
+            combo.addItem("Nenhum animal");
+        } else {
+            for (String s : itens) combo.addItem(s);
+        }
     }
 
     private JPanel criarConteudo() {
@@ -116,23 +153,24 @@ public class SaudeScreen extends JPanel {
         form.add(formHeader);
         form.add(Box.createVerticalStrut(12));
 
+        // ── CORREÇÃO 3: lista de animais buscada aqui — será atualizada por atualizarDados() ──
         Fazenda fa = backend.getFazendaAtiva();
-        List<Animal> animais = fa != null
+        animaisVacina = fa != null
                 ? backend.animalService.listarPorFazenda(fa.getId())
                 : backend.animalService.listarTodos();
-        String[] nomes = animais.stream()
+        String[] nomes = animaisVacina.stream()
                 .map(a -> a.getNome() + " #" + a.getNumeroBrinco()).toArray(String[]::new);
         cAnimalV = nomes.length > 0 ? Tema.criarCombo(nomes) : Tema.criarCombo("Nenhum");
         cVacinaV = Tema.criarCombo("Febre Aftosa", "Brucelose", "Raiva", "IBR", "BVD",
                 "Clostridioses", "Leptospirose", "Outra");
-        cDataV = Tema.criarCampo("dd/mm/aaaa");
-        cProxV = Tema.criarCampo("dd/mm/aaaa");
+        cDataV = criarCampoData();
+        cProxV = criarCampoData();
         cVetV  = Tema.criarCampo("");
         cObsV  = Tema.criarCampo("");
 
         form.add(Tema.par("ANIMAL", cAnimalV, "VACINA", cVacinaV));
         form.add(Box.createVerticalStrut(8));
-        form.add(Tema.par("DATA APLICAÇÃO (dd/mm/aaaa)", cDataV, "PRÓXIMA DOSE (dd/mm/aaaa)", cProxV));
+        form.add(Tema.par("DATA APLICAÇÃO", cDataV, "PRÓXIMA DOSE", cProxV));
         form.add(Box.createVerticalStrut(8));
         form.add(Tema.par("VETERINÁRIO", cVetV, "OBSERVAÇÕES", cObsV));
         form.add(Box.createVerticalStrut(14));
@@ -147,7 +185,8 @@ public class SaudeScreen extends JPanel {
         btnReg.setIconTextGap(6);
         btnLimpar.setIcon(ico("x", 16));
         btnLimpar.setIconTextGap(6);
-        btnReg.addActionListener(e -> salvarVacina(animais));
+        // ── CORREÇÃO 4: usa animaisVacina (campo) em vez de variável local capturada ──
+        btnReg.addActionListener(e -> salvarVacina());
         btnLimpar.addActionListener(e -> limparFormVacina());
 
         botoesFrm.add(btnReg);
@@ -177,7 +216,7 @@ public class SaudeScreen extends JPanel {
         btnEdit.setIconTextGap(6);
         btnDel.setIcon(ico("trash-2", 16));
         btnDel.setIconTextGap(6);
-        btnEdit.addActionListener(e -> editarVacinaSelecionada(animais));
+        btnEdit.addActionListener(e -> editarVacinaSelecionada());
         btnDel.addActionListener(e -> excluirVacinaSelecionada());
 
         btnsDir.add(btnEdit);
@@ -217,14 +256,15 @@ public class SaudeScreen extends JPanel {
         }
     }
 
-    private void salvarVacina(List<Animal> animais) {
-        if (animais.isEmpty()) {
+    // ── CORREÇÃO 5: salvarVacina() usa this.animaisVacina (sempre atualizado) ──
+    private void salvarVacina() {
+        if (animaisVacina.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Nenhum animal disponível!", "Aviso", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int idx = cAnimalV.getSelectedIndex();
-        if (idx < 0 || idx >= animais.size()) return;
-        Animal animal = animais.get(idx);
+        if (idx < 0 || idx >= animaisVacina.size()) return;
+        Animal animal = animaisVacina.get(idx);
         Fazenda fa = backend.getFazendaAtiva();
         if (fa == null) {
             JOptionPane.showMessageDialog(this,
@@ -233,8 +273,8 @@ public class SaudeScreen extends JPanel {
         }
         try {
             LocalDate dataApl  = parseData(cDataV.getText().trim());
-            LocalDate proxDose = cProxV.getText().trim().equals("dd/mm/aaaa")
-                    ? null : parseData(cProxV.getText().trim());
+            String proxTxt = cProxV.getText().replaceAll("[^0-9]", "").trim();
+            LocalDate proxDose = proxTxt.isEmpty() ? null : parseData(cProxV.getText().trim());
             Vacina v = vacinaEditandoId > 0
                     ? backend.vacinaService.buscarPorId(vacinaEditandoId).orElse(new Vacina())
                     : new Vacina();
@@ -263,7 +303,7 @@ public class SaudeScreen extends JPanel {
         }
     }
 
-    private void editarVacinaSelecionada(List<Animal> animais) {
+    private void editarVacinaSelecionada() {
         int row = tabelaVacinas.getSelectedRow();
         if (row < 0) {
             JOptionPane.showMessageDialog(this, "Selecione uma vacinação!", "Aviso", JOptionPane.WARNING_MESSAGE);
@@ -276,8 +316,8 @@ public class SaudeScreen extends JPanel {
         Vacina v = lista.get(row);
         vacinaEditandoId = v.getId();
         if (v.getAnimal() != null) {
-            for (int i = 0; i < animais.size(); i++) {
-                if (animais.get(i).getId() == v.getAnimal().getId()) {
+            for (int i = 0; i < animaisVacina.size(); i++) {
+                if (animaisVacina.get(i).getId() == v.getAnimal().getId()) {
                     cAnimalV.setSelectedIndex(i);
                     break;
                 }
@@ -318,8 +358,8 @@ public class SaudeScreen extends JPanel {
         vacinaEditandoId = 0;
         if (cAnimalV.getItemCount() > 0) cAnimalV.setSelectedIndex(0);
         if (cVacinaV.getItemCount() > 0) cVacinaV.setSelectedIndex(0);
-        cDataV.setText("dd/mm/aaaa");
-        cProxV.setText("dd/mm/aaaa");
+        try { cDataV.setValue(null); } catch (Exception ignored) { cDataV.setText(""); }
+        try { cProxV.setValue(null); } catch (Exception ignored) { cProxV.setText(""); }
         cVetV.setText("");
         cObsV.setText("");
     }
@@ -342,18 +382,18 @@ public class SaudeScreen extends JPanel {
         form.add(Box.createVerticalStrut(12));
 
         Fazenda fa = backend.getFazendaAtiva();
-        List<Animal> animais = fa != null
+        animaisHistorico = fa != null
                 ? backend.animalService.listarPorFazenda(fa.getId())
                 : backend.animalService.listarTodos();
-        String[] nomes = animais.stream()
+        String[] nomes = animaisHistorico.stream()
                 .map(a -> a.getNome() + " #" + a.getNumeroBrinco()).toArray(String[]::new);
         cAnimalH = nomes.length > 0 ? Tema.criarCombo(nomes) : Tema.criarCombo("Nenhum");
-        cDataH  = Tema.criarCampo("dd/mm/aaaa");
+        cDataH  = criarCampoData();
         cProcH  = Tema.criarCampo("Ex.: Vacinação, Consulta, Cirurgia...");
         cVetH   = Tema.criarCampo("Nome do veterinário");
         cObsH   = Tema.criarCampo("Observações");
 
-        form.add(Tema.par("ANIMAL", cAnimalH, "DATA (dd/mm/aaaa)", cDataH));
+        form.add(Tema.par("ANIMAL", cAnimalH, "DATA", cDataH));
         form.add(Box.createVerticalStrut(8));
         form.add(Tema.par("PROCEDIMENTO", cProcH, "VETERINÁRIO", cVetH));
         form.add(Box.createVerticalStrut(8));
@@ -367,7 +407,8 @@ public class SaudeScreen extends JPanel {
         JButton btnAdd = Tema.criarBotaoPrimario("REGISTRAR ATENDIMENTO");
         btnAdd.setIcon(ico("plus-circle", 16));
         btnAdd.setIconTextGap(6);
-        btnAdd.addActionListener(e -> salvarHistorico(animais));
+        // ── CORREÇÃO 6: usa animaisHistorico (campo) em vez de variável local ──
+        btnAdd.addActionListener(e -> salvarHistorico());
         botoesForm.add(btnAdd);
         form.add(botoesForm);
         p.add(form, BorderLayout.NORTH);
@@ -397,8 +438,9 @@ public class SaudeScreen extends JPanel {
             public boolean isCellEditable(int r, int c) { return false; }
         };
         carregarHistorico();
-        JTable tabelaHist = Tema.criarTabela(modelHistorico);
-        card.add(Tema.criarScroll(tabelaHist), BorderLayout.CENTER);
+        // ── CORREÇÃO 7: atribui ao campo tabelaHistorico em vez de variável local ──
+        tabelaHistorico = Tema.criarTabela(modelHistorico);
+        card.add(Tema.criarScroll(tabelaHistorico), BorderLayout.CENTER);
 
         p.add(card, BorderLayout.CENTER);
         return p;
@@ -418,14 +460,15 @@ public class SaudeScreen extends JPanel {
                     h.getObservacoes() != null ? h.getObservacoes() : ""});
     }
 
-    private void salvarHistorico(List<Animal> animais) {
-        if (animais.isEmpty()) {
+    // ── CORREÇÃO 8: usa animaisHistorico (campo) em vez de parâmetro ──────────
+    private void salvarHistorico() {
+        if (animaisHistorico.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Nenhum animal!", "Aviso", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int idx = cAnimalH.getSelectedIndex();
-        if (idx < 0 || idx >= animais.size()) return;
-        Animal animal = animais.get(idx);
+        if (idx < 0 || idx >= animaisHistorico.size()) return;
+        Animal animal = animaisHistorico.get(idx);
         Fazenda fa = backend.getFazendaAtiva();
         if (fa == null) {
             JOptionPane.showMessageDialog(this, "Selecione uma fazenda ativa!", "Aviso", JOptionPane.WARNING_MESSAGE);
@@ -444,7 +487,7 @@ public class SaudeScreen extends JPanel {
             LogAtividades.registrar(backend.authService.getUsuarioLogado(),
                     "Registrou atendimento: " + proc + " em " + animal.getNome());
             carregarHistorico();
-            cDataH.setText("dd/mm/aaaa");
+            try { cDataH.setValue(null); } catch (Exception ignored) { cDataH.setText(""); }
             cProcH.setText("Ex.: Vacinação, Consulta, Cirurgia...");
             cVetH.setText("Nome do veterinário");
             cObsH.setText("");
@@ -455,13 +498,52 @@ public class SaudeScreen extends JPanel {
         }
     }
 
+    // ── CORREÇÃO 9: excluirHistoricoSelecionado() agora realmente funciona ────
     private void excluirHistoricoSelecionado() {
-        JOptionPane.showMessageDialog(this,
-                "Selecione um registro na tabela e confirme a exclusão.",
-                "Excluir", JOptionPane.INFORMATION_MESSAGE);
+        if (tabelaHistorico == null) return;
+        int row = tabelaHistorico.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "Selecione um registro!", "Aviso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        Fazenda fa = backend.getFazendaAtiva();
+        if (fa == null) return;
+        List<HistoricoVet> lista = backend.historicoVetService.listarPorFazenda(fa.getId());
+        if (row >= lista.size()) return;
+        HistoricoVet h = lista.get(row);
+        if (JOptionPane.showConfirmDialog(this,
+                "Excluir atendimento \"" + h.getProcedimento() + "\" de " +
+                        (h.getAnimal() != null ? h.getAnimal().getNome() : "?") + "?",
+                "Confirmar exclusão", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+            backend.historicoVetService.excluir(h.getId());
+            LogAtividades.registrar(backend.authService.getUsuarioLogado(),
+                    "Excluiu histórico vet: " + h.getProcedimento());
+            carregarHistorico();
+        }
     }
 
     // ── Utilitários ───────────────────────────────────────────────────────────
+
+    /** Campo de data com máscara ##/##/#### — o usuário digita só os números. */
+    private JFormattedTextField criarCampoData() {
+        try {
+            MaskFormatter mask = new MaskFormatter("##/##/####");
+            mask.setPlaceholderCharacter('_');
+            JFormattedTextField campo = new JFormattedTextField(mask);
+            campo.setBackground(Tema.BG3);
+            campo.setForeground(Tema.TEXT);
+            campo.setCaretColor(Tema.GREENL);
+            campo.setFont(Tema.F_SMALL);
+            campo.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(Tema.BORDER, 1),
+                    BorderFactory.createEmptyBorder(7, 12, 7, 12)));
+            return campo;
+        } catch (ParseException e) {
+            // fallback: campo normal se a máscara falhar
+            return new JFormattedTextField();
+        }
+    }
+
     private LocalDate parseData(String s) {
         if (s.matches("\\d{2}/\\d{2}/\\d{4}")) return LocalDate.parse(s, FMT);
         if (s.matches("\\d{4}-\\d{2}-\\d{2}")) return LocalDate.parse(s);
@@ -478,10 +560,10 @@ public class SaudeScreen extends JPanel {
                 l.setHorizontalAlignment(SwingConstants.CENTER);
                 l.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
                 String val = v == null ? "" : v.toString();
-                if (val.contains("Em dia"))      { l.setBackground(new Color(26, 61, 28));  l.setForeground(Tema.GREEN3); }
-                else if (val.contains("Vence"))  { l.setBackground(new Color(61, 46, 10));  l.setForeground(Tema.AMBER);  }
-                else if (val.contains("Vencida")){ l.setBackground(new Color(61, 26, 26));  l.setForeground(Tema.RED);    }
-                else                             { l.setBackground(Tema.BG3);               l.setForeground(Tema.TEXT2);  }
+                if (val.contains("Em dia"))       { l.setBackground(new Color(26, 61, 28));  l.setForeground(Tema.GREEN3); }
+                else if (val.contains("Vence"))   { l.setBackground(new Color(61, 46, 10));  l.setForeground(Tema.AMBER);  }
+                else if (val.contains("Vencida")) { l.setBackground(new Color(61, 26, 26));  l.setForeground(Tema.RED);    }
+                else                              { l.setBackground(Tema.BG3);               l.setForeground(Tema.TEXT2);  }
                 return l;
             }
         };

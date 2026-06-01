@@ -21,7 +21,14 @@ public class RastreamentoService {
         Localizacao loc = new Localizacao(0, latitude, longitude, animal);
         loc.setTimestamp(LocalDateTime.now());
 
-        Fazenda fazenda = fazendaService.getFazendaPrincipal();
+        // Usa a fazenda do proprio animal; so cai na principal se nao estiver associado
+        Fazenda fazenda = null;
+        if (animal.getFazendaId() != null) {
+            fazenda = fazendaService.buscarPorId(animal.getFazendaId()).orElse(null);
+        }
+        if (fazenda == null) {
+            fazenda = fazendaService.getFazendaPrincipal();
+        }
         if (fazenda != null) {
             String statusGeo = geofenceService.verificarStatus(loc, fazenda);
             loc.setStatus(statusGeo);

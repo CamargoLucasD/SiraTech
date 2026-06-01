@@ -102,15 +102,31 @@ public class RelatoriosScreen extends JPanel {
         p.setBackground(Tema.BG);
         p.setBorder(BorderFactory.createEmptyBorder(12, 14, 10, 14));
 
+        // ── CORREÇÃO 1: StatCards filtrados pela fazenda ativa ────────────────
+        Fazenda fa = backend.getFazendaAtiva();
+
+        // Total de animais: respeita fazenda ativa
+        int totalAnimaisFaz = fa != null
+                ? backend.animalService.listarPorFazenda(fa.getId()).size()
+                : (int) backend.totalAnimais();
+
+        // Alertas ativos: respeita fazenda ativa
+        long totalAlertasFaz = fa != null
+                ? backend.alertaService.listarAtivos().stream()
+                        .filter(a -> a.getAnimal() != null
+                                && fa.getId() == a.getAnimal().getFazendaId())
+                        .count()
+                : backend.totalAlertas();
+
         // Cards de resumo — 2 linhas × 3 colunas
         JPanel stats = new JPanel(new GridLayout(2, 3, 10, 10));
         stats.setBackground(Tema.BG);
-        stats.add(new StatCard("ANIMAIS",    String.valueOf(backend.totalAnimais()),                             Tema.GREENL, "total cadastrados"));
-        stats.add(new StatCard("ALERTAS",    String.valueOf(backend.totalAlertas()),                             Tema.RED,    "pendentes"));
-        stats.add(new StatCard("BRINCOS",    String.valueOf(backend.colarService.listarTodos().size()),          Tema.CYAN,   "total"));
-        stats.add(new StatCard("FAZENDAS",   String.valueOf(backend.fazendaService.listarTodas().size()),        Tema.PURPLE, "cadastradas"));
-        stats.add(new StatCard("EM USO",     String.valueOf(backend.totalColaresAtivos()),                       Tema.CYAN,   "brincos ativos"));
-        stats.add(new StatCard("BAT. BAIXA", String.valueOf(backend.colarService.colaresBateriaBaixa(20).size()),Tema.AMBER,  "< 20%"));
+        stats.add(new StatCard("ANIMAIS",    String.valueOf(totalAnimaisFaz),                               Tema.GREENL, fa != null ? fa.getNome() : "total cadastrados"));
+        stats.add(new StatCard("ALERTAS",    String.valueOf(totalAlertasFaz),                               Tema.RED,    "pendentes"));
+        stats.add(new StatCard("BRINCOS",    String.valueOf(backend.colarService.listarTodos().size()),     Tema.CYAN,   "total"));
+        stats.add(new StatCard("FAZENDAS",   String.valueOf(backend.fazendaService.listarTodas().size()),   Tema.PURPLE, "cadastradas"));
+        stats.add(new StatCard("EM USO",     String.valueOf(backend.totalColaresAtivos()),                  Tema.CYAN,   "brincos ativos"));
+        stats.add(new StatCard("BAT. BAIXA", String.valueOf(backend.colarService.colaresBateriaBaixa(20).size()), Tema.AMBER, "< 20%"));
         p.add(stats, BorderLayout.NORTH);
 
         // Card tabela resumo por fazenda/lote
@@ -187,7 +203,14 @@ public class RelatoriosScreen extends JPanel {
         filtros.add(fStatus);
 
         filtros.add(Tema.criarLabel("LOTE:", Tema.F_SMALL, Tema.TEXT3));
-        List<String> lotesUnicos = backend.animalService.listarTodos().stream()
+
+        // ── CORREÇÃO 2: lista de lotes filtrada pela fazenda ativa ────────────
+        Fazenda fa = backend.getFazendaAtiva();
+        List<Animal> todosAnimais = fa != null
+                ? backend.animalService.listarPorFazenda(fa.getId())
+                : backend.animalService.listarTodos();
+
+        List<String> lotesUnicos = todosAnimais.stream()
                 .map(a -> a.getLote() != null ? a.getLote() : "Sem lote")
                 .distinct().sorted().collect(Collectors.toList());
         lotesUnicos.add(0, "Todos");
@@ -202,15 +225,14 @@ public class RelatoriosScreen extends JPanel {
 
         p.add(filtros, BorderLayout.NORTH);
 
-        String[] cols = {"NOME", "BRINCO", "RAÇA", "LOTE", "PESO", "BRINCO", "STATUS", "ALERTAS"};
+        String[] cols = {"NOME", "BRINCO", "RAÇA", "LOTE", "PESO", "BRINCO ELET.", "STATUS", "ALERTAS"};
         DefaultTableModel m = new DefaultTableModel(cols, 0) {
             public boolean isCellEditable(int r, int c) { return false; }
         };
 
-        Fazenda fa = backend.getFazendaAtiva();
-        List<Animal> todos = fa != null
-                ? backend.animalService.listarPorFazenda(fa.getId())
-                : backend.animalService.listarTodos();
+        // ── CORREÇÃO 3: Runnable usa todosAnimais (já filtrado por fazenda) ───
+        // A variável todos é final para uso no lambda de exportação
+        final List<Animal> todos = todosAnimais;
 
         Runnable carregar = () -> {
             m.setRowCount(0);
@@ -269,7 +291,7 @@ public class RelatoriosScreen extends JPanel {
             try {
                 String n = "relatorio_animais_" + System.currentTimeMillis() + ".csv";
                 FileWriter fw = new FileWriter(n);
-                fw.write("Nome,Brinco,Raca,Lote,Peso,Brinco,Status\n");
+                fw.write("Nome,Brinco,Raca,Lote,Peso,BrincoEletronico,Status\n");
                 for (Animal a : todos)
                     fw.write(a.getNome() + "," + a.getNumeroBrinco() + "," + a.getRaca() + ","
                             + (a.getLote() != null ? a.getLote() : "") + "," + a.getPeso() + ","
@@ -307,11 +329,17 @@ public class RelatoriosScreen extends JPanel {
         DefaultTableModel m = new DefaultTableModel(cols, 0) {
             public boolean isCellEditable(int r, int c) { return false; }
         };
-        for (Fazenda f : backend.fazendaService.listarTodas())
+        // CORREÇÃO: Lote.getAnimais() sempre retorna vazio porque Animal não tem FK para lote.
+        // Os animais são vinculados à fazenda por fazendaId (campo direto no Animal),
+        // não por lote_id. Usamos animalService.totalAnimaisPorFazenda() que é correto.
+        for (Fazenda f : backend.fazendaService.listarTodas()) {
+            int totalAnimais = backend.animalService.totalAnimaisPorFazenda(f.getId());
+            int totalLotes   = backend.loteService.listarAtivosPorFazenda(f.getId()).size();
             m.addRow(new Object[]{
-                    f.getNome(), f.getMunicipio(), f.getEstado(), f.getLotes().size(),
-                    f.getLotes().stream().mapToInt(l -> l.getAnimais().size()).sum(),
+                    f.getNome(), f.getMunicipio(), f.getEstado(),
+                    totalLotes, totalAnimais,
                     f.getAreaTotal() + " ha"});
+        }
 
         JTable tabela = Tema.criarTabela(m);
         tabela.addMouseListener(new MouseAdapter() {

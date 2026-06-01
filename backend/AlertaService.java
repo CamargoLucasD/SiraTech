@@ -22,10 +22,16 @@ public class AlertaService {
         return alerta;
     }
 
+    // CORREÇÃO: JOIN FETCH carrega animal e fazenda do animal na mesma query,
+    // evitando LazyInitializationException após o fechamento da sessão.
     public List<Alerta> listarAtivos() {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             return session.createQuery(
-                    "FROM Alerta a WHERE a.resolvido = false", Alerta.class).list();
+                    "SELECT DISTINCT a FROM Alerta a " +
+                    "LEFT JOIN FETCH a.animal an " +
+                    "WHERE a.resolvido = false " +
+                    "ORDER BY a.dataHora DESC",
+                    Alerta.class).list();
         } catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();
@@ -34,7 +40,46 @@ public class AlertaService {
 
     public List<Alerta> listarTodos() {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.createQuery("FROM Alerta", Alerta.class).list();
+            return session.createQuery(
+                    "SELECT DISTINCT a FROM Alerta a " +
+                    "LEFT JOIN FETCH a.animal an " +
+                    "ORDER BY a.dataHora DESC",
+                    Alerta.class).list();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
+
+    // CORREÇÃO: filtra alertas ativos de uma fazenda específica direto no banco,
+    // sem depender de a.animal.fazendaId estar carregado em memória.
+    public List<Alerta> listarAtivosPorFazenda(int fazendaId) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                    "SELECT DISTINCT a FROM Alerta a " +
+                    "LEFT JOIN FETCH a.animal an " +
+                    "WHERE a.resolvido = false AND an.fazendaId = :fid " +
+                    "ORDER BY a.dataHora DESC",
+                    Alerta.class)
+                    .setParameter("fid", fazendaId)
+                    .list();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
+
+    // CORREÇÃO: filtra histórico (todos) de uma fazenda direto no banco.
+    public List<Alerta> listarTodosPorFazenda(int fazendaId) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                    "SELECT DISTINCT a FROM Alerta a " +
+                    "LEFT JOIN FETCH a.animal an " +
+                    "WHERE an.fazendaId = :fid " +
+                    "ORDER BY a.dataHora DESC",
+                    Alerta.class)
+                    .setParameter("fid", fazendaId)
+                    .list();
         } catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();

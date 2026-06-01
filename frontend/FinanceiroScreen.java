@@ -9,6 +9,8 @@ import java.util.*;
 import java.util.List;
 import javax.swing.*;
 import javax.swing.table.*;
+import javax.swing.text.MaskFormatter;
+import java.text.ParseException;
 
 public class FinanceiroScreen extends JPanel {
 
@@ -171,7 +173,22 @@ public class FinanceiroScreen extends JPanel {
         JComboBox<String> cAnimal = nomes.length > 0 ? Tema.criarCombo(nomes) : Tema.criarCombo("Nenhum");
         JComboBox<String> cTipo   = Tema.criarCombo("Venda", "Compra", "Abate");
         JTextField cValor = Tema.criarCampo("0.00");
-        JTextField cData  = Tema.criarCampo("dd/mm/aaaa");
+        JTextField cDataTemp;
+        try {
+            MaskFormatter mascaraData = new MaskFormatter("##/##/####");
+            mascaraData.setPlaceholderCharacter('_');
+            cDataTemp = new JFormattedTextField(mascaraData);
+            cDataTemp.setBackground(Tema.BG3);
+            cDataTemp.setForeground(Tema.TEXT);
+            cDataTemp.setCaretColor(Tema.GREENL);
+            cDataTemp.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(Tema.BORDER, 1),
+                    BorderFactory.createEmptyBorder(7, 12, 7, 12)));
+            cDataTemp.setFont(Tema.F_BODY);
+        } catch (ParseException ex) {
+            cDataTemp = Tema.criarCampo("dd/mm/aaaa");
+        }
+        final JTextField cData = cDataTemp;
         JTextField cDesc  = Tema.criarCampo("Descrição da transação");
 
         form.add(Tema.par("ANIMAL", cAnimal, "TIPO", cTipo));
@@ -210,7 +227,7 @@ public class FinanceiroScreen extends JPanel {
                         "Registrou " + tipo + " R$" + String.format("%.2f", valor) + " — " + animal.getNome());
                 carregarTransacoes();
                 cValor.setText("0.00");
-                cData.setText("dd/mm/aaaa");
+                cData.setText("  /  /    ");
                 cDesc.setText("Descrição da transação");
                 JOptionPane.showMessageDialog(this, "Transação registrada!", "OK", JOptionPane.INFORMATION_MESSAGE);
             } catch (NumberFormatException ex) {

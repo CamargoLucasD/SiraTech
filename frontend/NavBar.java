@@ -231,34 +231,7 @@ public class NavBar extends JPanel {
 
     // ── Selecionar fazenda ────────────────────────────────────────────────────
     private void selecionarFazenda(JButton btnFaz) {
-        List<Fazenda> fazendas = backend.fazendaService.listarTodas();
-        if (fazendas.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Nenhuma fazenda cadastrada!", "Aviso", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-        String[] nomes = fazendas.stream()
-                .map(f -> f.getNome() + " — " + f.getMunicipio() + "/" + f.getEstado())
-                .toArray(String[]::new);
-        String escolhida = (String) JOptionPane.showInputDialog(this,
-                "Selecione a fazenda:", "Trocar Fazenda",
-                JOptionPane.QUESTION_MESSAGE, null, nomes, nomes[0]);
-        if (escolhida == null) return;
-
-        JPasswordField pf = Tema.criarSenha();
-        int r = JOptionPane.showConfirmDialog(this, pf,
-                "Confirme sua senha para acessar", JOptionPane.OK_CANCEL_OPTION);
-        if (r != JOptionPane.OK_OPTION) return;
-        if (!backend.authService.verificarSenha(new String(pf.getPassword()))) {
-            JOptionPane.showMessageDialog(this, "Senha incorreta!", "Erro", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        int idx = Arrays.asList(nomes).indexOf(escolhida);
-        Fazenda f = fazendas.get(idx);
-        backend.authService.setFazendaAtiva(f);
-        btnFaz.setText(f.getNome());
-        LogAtividades.registrar(backend.authService.getUsuarioLogado(), "Mudou fazenda ativa: " + f.getNome());
-        // Propaga a troca para todas as telas antes de navegar
-        mainFrame.onFazendaTrocada();
+        mainFrame.irParaSelecaoFazenda();
     }
 
     // ── Busca global ──────────────────────────────────────────────────────────

@@ -33,12 +33,13 @@ public class MainFrame extends JFrame {
     private final JPanel     painelPrincipal;
 
     // Referências para poder chamar atualizarDados() ao navegar
-    private DashboardScreen      dashboardScreen;
-    private CadastroAnimalScreen animaisScreen;
-    private MonitoramentoScreen  monitoramentoScreen;
-    private RelatoriosScreen     relatoriosScreen;
-    private SaudeScreen          saudeScreen;
-    private FinanceiroScreen     financeiroScreen;
+    private DashboardScreen        dashboardScreen;
+    private CadastroAnimalScreen   animaisScreen;
+    private MonitoramentoScreen    monitoramentoScreen;
+    private RelatoriosScreen       relatoriosScreen;
+    private SaudeScreen            saudeScreen;
+    private FinanceiroScreen       financeiroScreen;
+    private FazendaSelectionScreen fazendaSelectionScreen;
 
     public MainFrame() {
         this.backend = Backend.getInstance();
@@ -59,6 +60,9 @@ public class MainFrame extends JFrame {
 
         // ── Montar telas ──────────────────────────────────────────────────────
         painelPrincipal.add(new LoginScreen(this, backend), "LOGIN");
+
+        fazendaSelectionScreen = new FazendaSelectionScreen(this, backend);
+        painelPrincipal.add(fazendaSelectionScreen, "FAZENDA_SELECAO");
 
         dashboardScreen = new DashboardScreen(this, backend);
         painelPrincipal.add(dashboardScreen, "DASHBOARD");
@@ -107,6 +111,7 @@ public class MainFrame extends JFrame {
 
         pack();
         setLocationRelativeTo(null);
+        setExtendedState(JFrame.MAXIMIZED_BOTH);
         setVisible(true);
     }
 
@@ -128,6 +133,25 @@ public class MainFrame extends JFrame {
         cardLayout.show(painelPrincipal, "LOGIN");
     }
 
+    public void irParaSelecaoFazenda() {
+        fazendaSelectionScreen.atualizar();
+        cardLayout.show(painelPrincipal, "FAZENDA_SELECAO");
+    }
+
+    // ── Atualização pontual do combo de brincos na tela de animais ───────────
+
+    /**
+     * Chamado por ColeiraScreen após criar um novo brinco.
+     * Recarrega apenas o combo de brincos sem recarregar a tabela inteira.
+     */
+    public void atualizarComboBrincos() {
+        try {
+            animaisScreen.recarregarComboColar();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     // ── Propagação de troca de fazenda para todas as telas ──────────────────
 
     /**
@@ -136,7 +160,7 @@ public class MainFrame extends JFrame {
      */
     public void onFazendaTrocada() {
         try {
-            dashboardScreen.atualizarDados();
+            dashboardScreen.onFazendaTrocada();
             animaisScreen.atualizar();
             monitoramentoScreen.atualizarDados();
             relatoriosScreen.atualizarDados();

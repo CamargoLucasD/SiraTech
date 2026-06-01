@@ -15,6 +15,7 @@ public class ColeiraScreen extends JPanel {
     private final MainFrame      mainFrame;
     private DefaultTableModel    tabelaModel;
     private JTable               tabela;
+    private StatCard             scTotal, scEmUso, scBatBaixa;
 
     // ── helper de ícone ──────────────────────────────────────────────────────
     private static FlatSVGIcon ico(String name, int size) {
@@ -122,9 +123,12 @@ public class ColeiraScreen extends JPanel {
 
         JPanel stats = new JPanel(new GridLayout(1, 3, 10, 0));
         stats.setBackground(Tema.BG);
-        stats.add(new StatCard("TOTAL",      String.valueOf(todos.size()), Tema.GREENL, "brincos"));
-        stats.add(new StatCard("EM USO",     String.valueOf(ativos),       Tema.CYAN,   "vinculadas"));
-        stats.add(new StatCard("BAT. BAIXA", String.valueOf(batBaixa),     Tema.AMBER,  "<20%"));
+        scTotal    = new StatCard("TOTAL",      String.valueOf(todos.size()), Tema.GREENL, "brincos");
+        scEmUso    = new StatCard("EM USO",     String.valueOf(ativos),       Tema.CYAN,   "vinculadas");
+        scBatBaixa = new StatCard("BAT. BAIXA", String.valueOf(batBaixa),     Tema.AMBER,  "<20%");
+        stats.add(scTotal);
+        stats.add(scEmUso);
+        stats.add(scBatBaixa);
         p.add(stats, BorderLayout.NORTH);
 
         // Card com tabela
@@ -239,6 +243,15 @@ public class ColeiraScreen extends JPanel {
     private void carregarTabela() {
         if (tabelaModel == null) return;
         tabelaModel.setRowCount(0);
+        // Atualiza StatCards
+        if (scTotal != null) {
+            List<Colar> todosCols = backend.colarService.listarTodos();
+            long emUso    = todosCols.stream().filter(c -> !c.isDisponivel()).count();
+            long batBaixa = backend.colarService.colaresBateriaBaixa(20).size();
+            scTotal.atualizar(String.valueOf(todosCols.size()));
+            scEmUso.atualizar(String.valueOf(emUso));
+            scBatBaixa.atualizar(String.valueOf(batBaixa));
+        }
         for (Colar c : backend.colarService.listarTodos()) {
             String an = "—";
             for (Animal a : backend.animalService.listarTodos())
@@ -293,6 +306,8 @@ public class ColeiraScreen extends JPanel {
             backend.colarService.salvar(novo);
             LogAtividades.registrar(backend.authService.getUsuarioLogado(), "Gerou brinco automático: " + proximoId);
             carregarTabela();
+            // Atualiza o combo de brincos na tela de cadastro de animais
+            mainFrame.atualizarComboBrincos();
             JOptionPane.showMessageDialog(this,
                     "Brinco " + proximoId + " gerado e cadastrado com sucesso!",
                     "Sucesso", JOptionPane.INFORMATION_MESSAGE);
@@ -363,6 +378,8 @@ public class ColeiraScreen extends JPanel {
             backend.colarService.salvar(nova);
             LogAtividades.registrar(backend.authService.getUsuarioLogado(), "Cadastrou brinco: " + nova.getId());
             carregarTabela();
+            // Atualiza o combo de brincos na tela de cadastro de animais
+            mainFrame.atualizarComboBrincos();
             JOptionPane.showMessageDialog(this,
                 "Brinco " + nova.getId() + " cadastrado com sucesso!", "Sucesso", JOptionPane.INFORMATION_MESSAGE);
         } catch (IllegalArgumentException ex) {
@@ -506,9 +523,20 @@ public class ColeiraScreen extends JPanel {
                 "Deseja liberar o brinco " + cid + " do animal?",
                 "Confirmar", JOptionPane.YES_NO_OPTION);
         if (conf != JOptionPane.YES_OPTION) return;
+
+        // Desvincula o colar do animal no banco antes de liberar
+        for (Animal a : backend.animalService.listarTodos()) {
+            if (a.getColar() != null && a.getColar().getId().equals(cid)) {
+                a.setColar(null);
+                backend.animalService.atualizar(a);
+                break;
+            }
+        }
+
         backend.colarService.liberarColar(cid);
         LogAtividades.registrar(backend.authService.getUsuarioLogado(), "Liberou brinco: " + cid);
         carregarTabela();
+        mainFrame.atualizarComboBrincos();
         JOptionPane.showMessageDialog(this,
             "Brinco " + cid + " liberado com sucesso!", "Sucesso", JOptionPane.INFORMATION_MESSAGE);
     }

@@ -9,28 +9,15 @@ public class AuthService {
     private Usuario usuarioLogado = null;
     private Fazenda fazendaAtiva  = null;
 
-    private final FazendaService fazendaService;                                  // ← NOVO
+    private final FazendaService fazendaService;
 
     private final Map<String,Integer> tentativas = new HashMap<>();
     private final Map<String,Long> bloqueados    = new HashMap<>();
     private static final int MAX_TENTATIVAS = 5;
     private static final long TEMPO_BLOQUEIO_MS = 5 * 60 * 1000L;
 
-    public AuthService(FazendaService fazendaService) {                           // ← recebe dependência
+    public AuthService(FazendaService fazendaService) {
         this.fazendaService = fazendaService;
-        criarUsuariosIniciais();
-    }
-
-    private void criarUsuariosIniciais() {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            session.beginTransaction();
-            long total = session.createQuery("SELECT COUNT(u) FROM Usuario u", Long.class).uniqueResult();
-            if (total == 0) {
-                session.persist(new Usuario("admin",   "12345",   "Administrador", "Administrador"));
-                session.persist(new Usuario("gerente", "fazenda", "Operador",      "Gerente"));
-            }
-            session.getTransaction().commit();
-        } catch (Exception e) { e.printStackTrace(); }
     }
 
     public String tentarLogin(String login, String senha) {
@@ -47,9 +34,8 @@ public class AuthService {
             if (u != null && u.getSenha().equals(senha)) {
                 usuarioLogado = u;
 
-                // ── Seta fazenda ativa automaticamente ao logar ──────────────
                 if (fazendaAtiva == null) {
-                    fazendaAtiva = fazendaService.getFazendaPrincipal();           // ← NOVO
+                    fazendaAtiva = fazendaService.getFazendaPrincipal();
                 }
 
                 tentativas.remove(login);

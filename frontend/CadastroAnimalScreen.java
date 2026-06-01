@@ -44,8 +44,49 @@ public class CadastroAnimalScreen extends JPanel {
 
     public void atualizar() {
         recarregarTabela();
+        // Recarrega o combo de fazendas (pode ter sido cadastrada uma nova)
+        recarregarComboFazendas();
         // Recarrega o combo de lotes conforme a fazenda ativa atual
         atualizarComboLotes(comboLote, backend.getFazendaAtiva());
+        // Recarrega o combo de brincos disponíveis (pode ter mudado em ColeiraScreen)
+        recarregarComboColar();
+    }
+
+    public void recarregarComboFazendas() {
+        if (comboFazenda == null) return;
+        comboFazenda.removeAllItems();
+        List<Fazenda> fazendas = backend.fazendaService.listarTodas();
+        if (fazendas.isEmpty()) {
+            comboFazenda.addItem("Nenhuma fazenda");
+        } else {
+            for (Fazenda f : fazendas) {
+                comboFazenda.addItem(f.getNome());
+            }
+            // Tenta selecionar a fazenda ativa
+            Fazenda fa = backend.getFazendaAtiva();
+            if (fa != null) {
+                for (int i = 0; i < fazendas.size(); i++) {
+                    if (fazendas.get(i).getId() == fa.getId()) {
+                        comboFazenda.setSelectedIndex(i);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    public void recarregarComboColar() {
+        if (comboColar == null) return;
+        // Guarda seleção atual para tentar preservá-la
+        Object selecaoAtual = comboColar.getSelectedItem();
+        comboColar.removeAllItems();
+        comboColar.addItem("Sem brinco");
+        List<Colar> disp = backend.colarService.listarDisponiveis();
+        for (Colar c : disp)
+            comboColar.addItem(c.getId() + " | " + c.getBateria() + "%");
+        // Restaura seleção se ainda existir
+        if (selecaoAtual != null)
+            comboColar.setSelectedItem(selecaoAtual);
     }
     private JPanel criarConteudo() {
         JTabbedPane abas = Tema.criarAbas();
@@ -284,15 +325,16 @@ public class CadastroAnimalScreen extends JPanel {
         if (tabelaModel == null) return;
         tabelaModel.setRowCount(0);
         Fazenda fa = backend.getFazendaAtiva();
-        System.out.println("[DEBUG] fazenda ativa: " + (fa != null ? fa.getId() + " - " + fa.getNome() : "NULL"));
         List<Animal> lista = fa != null
                 ? backend.animalService.listarPorFazenda(fa.getId())
                 : backend.animalService.listarTodos();
-        System.out.println("[DEBUG] animais encontrados: " + lista.size());
-        for (Animal a : lista)
+        for (Animal a : lista) {
+            // Busca o animal atualizado do banco para garantir colar correto
+            Animal atualizado = backend.animalService.buscarPorId(a.getId()).orElse(a);
             tabelaModel.addRow(new Object[]{
-                    a.getNome(), a.getNumeroBrinco(), a.getRaca(), a.getLote(),
-                    a.getColar() != null ? a.getColar().getId() : "—", a.getStatus()});
+                    atualizado.getNome(), atualizado.getNumeroBrinco(), atualizado.getRaca(), atualizado.getLote(),
+                    atualizado.getColar() != null ? atualizado.getColar().getId() : "—", atualizado.getStatus()});
+        }
     }
 
     private JPanel criarAbaPeso() {
@@ -434,6 +476,35 @@ public class CadastroAnimalScreen extends JPanel {
             } catch (Exception ignored) {}
         }
 
+        // ── Vínculo do brinco/colar ──────────────────────────────────────────
+        int colarIdx = comboColar.getSelectedIndex();
+        String novoColarId = null;
+        if (colarIdx > 0) {
+            List<Colar> disp = backend.colarService.listarDisponiveis();
+            if (colarIdx - 1 < disp.size()) {
+                novoColarId = disp.get(colarIdx - 1).getId();
+            }
+        }
+
+        // Se estava editando e tinha um colar anterior diferente, libera o antigo
+        String colarAnteriorId = (a.getColar() != null) ? a.getColar().getId() : null;
+        if (colarAnteriorId != null && !colarAnteriorId.equals(novoColarId)) {
+            backend.colarService.liberarColar(colarAnteriorId);
+            a.setColar(null);
+        }
+
+        // Define o colar no objeto antes de salvar
+        if (novoColarId != null) {
+            backend.colarService.buscarPorId(novoColarId).ifPresent(colar -> {
+                colar.setDisponivel(false);
+                backend.colarService.atualizar(colar);
+                a.setColar(colar);
+            });
+        } else {
+            a.setColar(null);
+        }
+        // ────────────────────────────────────────────────────────────────────────
+
         if (editandoId > 0) {
             backend.animalService.atualizar(a);
             LogAtividades.registrar(backend.authService.getUsuarioLogado(), "Editou animal: " + a.getNome());
@@ -445,8 +516,10 @@ public class CadastroAnimalScreen extends JPanel {
             JOptionPane.showMessageDialog(this, "Animal " + a.getNome() + " cadastrado!", "OK",
                     JOptionPane.INFORMATION_MESSAGE);
         }
+
         editandoId = 0;
         recarregarTabela();
+        recarregarComboColar();
         limpar();
     }
 
@@ -461,18 +534,29 @@ public class CadastroAnimalScreen extends JPanel {
         int row = tabela.getSelectedRow();
         if (row < 0) { JOptionPane.showMessageDialog(this, "Selecione um animal!", "Aviso", JOptionPane.WARNING_MESSAGE); return; }
         backend.animalService.buscarPorBrinco(tabelaModel.getValueAt(row, 1).toString()).ifPresent(a -> {
-            editandoId = a.getId();
-            campoNome.setText(a.getNome());
-            campoBrinco.setText(a.getNumeroBrinco());
-            campoPeso.setText(String.valueOf(a.getPeso()));
-            campoObs.setText(a.getObservacoes() != null ? a.getObservacoes() : "");
-            if (a.getLote()   != null) comboLote.setSelectedItem(a.getLote());
-            if (a.getStatus() != null) comboStatus.setSelectedItem(a.getStatus());
-            if (a.getRaca()   != null) comboRaca.setSelectedItem(a.getRaca());
-            if (a.getSexo()   != null) comboSexo.setSelectedItem(a.getSexo());
-            if (a.getDataNascimento() != null)
-                campoDataNasc.setText(a.getDataNascimento().toLocalDate()
+            // Busca atualizado do banco para garantir colar correto
+            Animal atualizado = backend.animalService.buscarPorId(a.getId()).orElse(a);
+            editandoId = atualizado.getId();
+            campoNome.setText(atualizado.getNome());
+            campoBrinco.setText(atualizado.getNumeroBrinco());
+            campoPeso.setText(String.valueOf(atualizado.getPeso()));
+            campoObs.setText(atualizado.getObservacoes() != null ? atualizado.getObservacoes() : "");
+            if (atualizado.getLote()   != null) comboLote.setSelectedItem(atualizado.getLote());
+            if (atualizado.getStatus() != null) comboStatus.setSelectedItem(atualizado.getStatus());
+            if (atualizado.getRaca()   != null) comboRaca.setSelectedItem(atualizado.getRaca());
+            if (atualizado.getSexo()   != null) comboSexo.setSelectedItem(atualizado.getSexo());
+            if (atualizado.getDataNascimento() != null)
+                campoDataNasc.setText(atualizado.getDataNascimento().toLocalDate()
                         .format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+            // Seleciona o colar atual no combo
+            recarregarComboColar();
+            if (atualizado.getColar() != null) {
+                String colarOpt = atualizado.getColar().getId() + " | " + atualizado.getColar().getBateria() + "%";
+                comboColar.addItem(colarOpt); // garante que está na lista mesmo que "em uso"
+                comboColar.setSelectedItem(colarOpt);
+            } else {
+                comboColar.setSelectedIndex(0); // "Sem brinco"
+            }
         });
     }
 

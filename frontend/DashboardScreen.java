@@ -17,6 +17,7 @@ public class DashboardScreen extends JPanel {
     private StatCard         scAnimais, scArea, scAlertas, scColares;
     private DefaultTableModel modelAnimais;
     private MapaPanel        mapaPanel;
+    private JLabel           lblTitulo;
 
     // ── helper de ícone ──────────────────────────────────────────────────────
     private static FlatSVGIcon ico(String name, int size) {
@@ -43,7 +44,7 @@ public class DashboardScreen extends JPanel {
         Fazenda fa = backend.getFazendaAtiva();
         String nomeFaz = fa != null ? " — " + fa.getNome() : " — TODAS AS FAZENDAS";
 
-        JLabel lblTitulo = Tema.criarLabel("PAINEL DE CONTROLE" + nomeFaz, Tema.F_TITLE, Tema.GREENL);
+        lblTitulo = Tema.criarLabel("PAINEL DE CONTROLE" + nomeFaz, Tema.F_TITLE, Tema.GREENL);
         lblTitulo.setIcon(ico("zap", 20));
         lblTitulo.setIconTextGap(8);
         header.add(lblTitulo, BorderLayout.WEST);
@@ -208,9 +209,27 @@ public class DashboardScreen extends JPanel {
         scAlertas.atualizar(String.valueOf(totalAlertasFazenda()));
         scColares.atualizar(String.valueOf(totalColaresAtivosFA()));
         carregarTabelaAnimais();
+        // Atualiza título com a fazenda atual
+        Fazenda fa = backend.getFazendaAtiva();
+        String nomeFaz = fa != null ? " — " + fa.getNome() : " — TODAS AS FAZENDAS";
+        if (lblTitulo != null) lblTitulo.setText("PAINEL DE CONTROLE" + nomeFaz);
         // Só atualiza no modo estático — no modo ao vivo o MapaPanel se atualiza sozinho
         if (mapaPanel != null && !mapaPanel.isModoAoVivo())
             mapaPanel.atualizarAnimais(animaisDaFazenda());
+    }
+
+    /**
+     * Chamado pelo MainFrame quando o usuário troca de fazenda.
+     * Atualiza cards, tabela, título e reinicia o mapa com a nova fazenda.
+     */
+    public void onFazendaTrocada() {
+        atualizarDados();
+        if (mapaPanel != null) {
+            Fazenda novaFazenda = backend.getFazendaAtiva();
+            if (novaFazenda == null)
+                novaFazenda = backend.fazendaService.getFazendaPrincipal();
+            mapaPanel.trocarFazenda(backend.rastreamentoService, novaFazenda);
+        }
     }
 
     private void carregarTabelaAnimais() {
