@@ -551,21 +551,6 @@ public class SaudeScreen extends JPanel {
     }
 
     private DefaultTableCellRenderer statusVacinaRenderer() {
-        return new DefaultTableCellRenderer() {
-            public Component getTableCellRendererComponent(
-                    JTable t, Object v, boolean sel, boolean foc, int row, int col) {
-                JLabel l = (JLabel) super.getTableCellRendererComponent(t, v, sel, foc, row, col);
-                l.setOpaque(true);
-                l.setFont(Tema.F_SMALL);
-                l.setHorizontalAlignment(SwingConstants.CENTER);
-                l.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
-                String val = v == null ? "" : v.toString();
-                if (val.contains("Em dia"))       { l.setBackground(new Color(26, 61, 28));  l.setForeground(Tema.GREEN3); }
-                else if (val.contains("Vence"))   { l.setBackground(new Color(61, 46, 10));  l.setForeground(Tema.AMBER);  }
-                else if (val.contains("Vencida")) { l.setBackground(new Color(61, 26, 26));  l.setForeground(Tema.RED);    }
-                else                              { l.setBackground(Tema.BG3);               l.setForeground(Tema.TEXT2);  }
-                return l;
-            }
-        };
+        return new Tema.RendererStatus(v -> v.contains("Em dia") ? Tema.GREEN3 : v.contains("Vence") ? Tema.AMBER : v.contains("Vencida") ? Tema.RED : Tema.TEXT2);
     }
 }

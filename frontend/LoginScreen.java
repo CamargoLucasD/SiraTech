@@ -50,28 +50,100 @@ public class LoginScreen extends JPanel {
         add(criarBox());
     }
 
+    // ── Fundo animado (vaga-lumes, radar e chão quadriculado em perspectiva) ─
+    private double tempoFundo = 0;
+    private final double[][] particulas = criarParticulas();
+
+    private static double[][] criarParticulas() {
+        java.util.Random r = new java.util.Random(3);
+        double[][] p = new double[70][4];
+        for (double[] q : p) { q[0] = r.nextDouble(); q[1] = r.nextDouble(); q[2] = 0.01 + r.nextDouble() * 0.03; q[3] = r.nextDouble() * 6.28; }
+        return p;
+    }
+
+    {
+        Timer anim = new Timer(33, e -> {
+            if (!isShowing()) return;
+            tempoFundo += 0.033;
+            repaint();
+        });
+        anim.start();
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g;
-        g2.setColor(Tema.BG);
-        g2.fillRect(0, 0, getWidth(), getHeight());
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        int w = getWidth(), h = getHeight();
 
-        // Imagem de fundo — usa cache carregado no construtor
+        // Céu escuro com brilho verde no centro
+        g2.setPaint(new GradientPaint(0, 0, new Color(4, 12, 8), 0, h, new Color(8, 26, 14)));
+        g2.fillRect(0, 0, w, h);
+        g2.setPaint(new RadialGradientPaint(new java.awt.geom.Point2D.Double(w / 2.0, h * 0.45), Math.max(w, h) * 0.6f,
+            new float[]{0f, 1f}, new Color[]{new Color(30, 120, 60, 90), new Color(30, 120, 60, 0)}));
+        g2.fillRect(0, 0, w, h);
+
+        // Chão quadriculado em perspectiva, andando na direção de quem olha
+        int horizonte = (int) (h * 0.62);
+        double fuga = w / 2.0;
+        g2.setClip(0, horizonte, w, h - horizonte);
+        g2.setPaint(new GradientPaint(0, horizonte, new Color(10, 40, 20, 0), 0, h, new Color(10, 60, 26, 160)));
+        g2.fillRect(0, horizonte, w, h - horizonte);
+        g2.setStroke(new BasicStroke(1f));
+        for (int i = -24; i <= 24; i++) {
+            double xb = fuga + i * w / 10.0;
+            g2.setColor(new Color(60, 220, 110, 50));
+            g2.draw(new java.awt.geom.Line2D.Double(fuga + i * 6, horizonte, xb, h));
+        }
+        double desl = (tempoFundo * 0.35) % 1.0;
+        for (int i = 0; i < 14; i++) {
+            double t = (i + desl) / 14.0;
+            double y = horizonte + Math.pow(t, 2.2) * (h - horizonte);
+            g2.setColor(new Color(60, 220, 110, (int) (20 + 70 * t)));
+            g2.draw(new java.awt.geom.Line2D.Double(0, y, w, y));
+        }
+        g2.setClip(null);
+        g2.setPaint(new GradientPaint(0, horizonte - 2, new Color(90, 255, 150, 120), 0, horizonte + 6, new Color(90, 255, 150, 0)));
+        g2.fillRect(0, horizonte - 2, w, 8);
+
+        // Logo bem apagado ao fundo
         if (imgFundo != null) {
-            int sz = Math.min(getWidth(), getHeight()) * 3 / 4;
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.08f));
-            g2.drawImage(imgFundo, (getWidth()-sz)/2, (getHeight()-sz)/2, sz, sz, null);
+            int sz = Math.min(w, h) * 3 / 4;
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.06f));
+            g2.drawImage(imgFundo, (w - sz) / 2, (h - sz) / 2, sz, sz, null);
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
         }
 
-        // Círculos decorativos — lógica original preservada
-        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.07f));
-        g2.setColor(Tema.GREEN);
-        g2.fillOval(-120, -120, 500, 500);
-        g2.setColor(new Color(0, 180, 170));
-        g2.fillOval(getWidth()-250, getHeight()-250, 500, 500);
-        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
+        // Ondas de radar saindo de trás do cartão
+        double cx = w / 2.0, cy = h / 2.0;
+        g2.setStroke(new BasicStroke(1.6f));
+        for (int k = 0; k < 3; k++) {
+            double f = ((tempoFundo * 0.22) + k / 3.0) % 1.0;
+            double r = 180 + f * Math.max(w, h) * 0.55;
+            g2.setColor(new Color(0, 220, 200, (int) (90 * (1 - f))));
+            g2.draw(new java.awt.geom.Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2));
+        }
+        // Feixe do radar girando
+        double ang = -(tempoFundo * 40) % 360;
+        double rr = Math.max(w, h) * 0.7;
+        g2.setPaint(new RadialGradientPaint(new java.awt.geom.Point2D.Double(cx, cy), (float) rr,
+            new float[]{0f, 1f}, new Color[]{new Color(0, 220, 200, 45), new Color(0, 220, 200, 0)}));
+        g2.fill(new java.awt.geom.Arc2D.Double(cx - rr, cy - rr, rr * 2, rr * 2, ang, 28, java.awt.geom.Arc2D.PIE));
+
+        // Vaga-lumes subindo devagar
+        for (double[] q : particulas) {
+            double y = (q[1] - tempoFundo * q[2]) % 1.0;
+            if (y < 0) y += 1;
+            double x = q[0] + Math.sin(tempoFundo * 0.8 + q[3]) * 0.01;
+            double brilho = 0.5 + 0.5 * Math.sin(tempoFundo * 2.5 + q[3] * 3);
+            double px = x * w, py = y * h;
+            g2.setColor(new Color(180, 255, 140, (int) (50 * brilho)));
+            g2.fill(new java.awt.geom.Ellipse2D.Double(px - 6, py - 6, 12, 12));
+            g2.setColor(new Color(220, 255, 180, (int) (200 * brilho)));
+            g2.fill(new java.awt.geom.Ellipse2D.Double(px - 1.5, py - 1.5, 3, 3));
+        }
+        g2.dispose();
     }
 
     private JPanel criarBox() {

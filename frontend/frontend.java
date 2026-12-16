@@ -60,6 +60,35 @@ public class frontend {
         UIManager.put("Component.borderColor",              Tema.BORDER);
         UIManager.put("Component.disabledBorderColor",      Tema.BORDER);
 
+        // Visual de jogo: cantos arredondados, barras de rolagem finas e abas com traço verde
+        UIManager.put("Component.arc",                      12);
+        UIManager.put("TextComponent.arc",                  12);
+        UIManager.put("Button.arc",                         12);
+        UIManager.put("Component.borderColor",              new java.awt.Color(46, 84, 50));
+        UIManager.put("Component.focusedBorderColor",       Tema.GREEN3);
+        UIManager.put("Component.focusWidth",               1);
+        UIManager.put("ComboBox.buttonBackground",          Tema.BG3);
+        UIManager.put("ComboBox.buttonArrowColor",          Tema.GREENL);
+        UIManager.put("ComboBox.popupBackground",           Tema.BG2);
+        UIManager.put("ComboBox.selectionBackground",       new java.awt.Color(36, 92, 40));
+        UIManager.put("ScrollBar.width",                    10);
+        UIManager.put("ScrollBar.thumbArc",                 999);
+        UIManager.put("ScrollBar.thumbInsets",              new java.awt.Insets(2, 2, 2, 2));
+        UIManager.put("ScrollBar.thumb",                    new java.awt.Color(52, 96, 56));
+        UIManager.put("ScrollBar.hoverThumbColor",          new java.awt.Color(72, 140, 76));
+        UIManager.put("ScrollBar.track",                    Tema.BG2);
+        UIManager.put("ScrollBar.showButtons",              false);
+        UIManager.put("TabbedPane.underlineColor",          Tema.GREEN3);
+        UIManager.put("TabbedPane.inactiveUnderlineColor",  Tema.GREEN);
+        UIManager.put("TabbedPane.tabSeparatorsFullHeight", false);
+        UIManager.put("TabbedPane.hoverColor",              new java.awt.Color(24, 44, 26));
+        UIManager.put("TabbedPane.selectedBackground",      new java.awt.Color(20, 38, 22));
+        UIManager.put("TabbedPane.tabHeight",               36);
+        UIManager.put("TabbedPane.underlineHeight",         3);
+        UIManager.put("ToolTip.background",                 Tema.BG2);
+        UIManager.put("ToolTip.foreground",                 Tema.TEXT);
+        UIManager.put("PopupMenu.background",               Tema.BG2);
+
         SwingUtilities.invokeLater(MainFrame::new);
     }
 }

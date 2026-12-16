@@ -18,6 +18,8 @@ public class DashboardScreen extends JPanel {
     private DefaultTableModel modelAnimais;
     private MapaPanel        mapaPanel;
     private JLabel           lblTitulo;
+    private Graficos.Rosca   graficoStatus;
+    private Graficos.Barras  graficoAlertas;
 
     // ── helper de ícone ──────────────────────────────────────────────────────
     private static FlatSVGIcon ico(String name, int size) {
@@ -68,11 +70,12 @@ public class DashboardScreen extends JPanel {
         // ── StatCards ───────────────────────────────────────────────────────
         JPanel stats = new JPanel(new GridLayout(1, 4, 10, 0));
         stats.setBackground(Tema.BG);
+        stats.setPreferredSize(new Dimension(0, 112));
 
-        scAnimais = new StatCard("ANIMAIS ATIVOS",  String.valueOf(totalAnimaisFazenda()),  Tema.GREENL, "cadastrados");
-        scArea    = new StatCard("FAZENDAS/ÁREAS",  fazendaAreaLabel(),                     Tema.GREEN3, "fazendas/lotes");
-        scAlertas = new StatCard("ALERTAS",         String.valueOf(totalAlertasFazenda()),  Tema.RED,    "pendentes");
-        scColares = new StatCard("BRINCOES ATIVOS",  String.valueOf(totalColaresAtivosFA()), Tema.CYAN,   "Brincos Conectados");
+        scAnimais = new StatCard("ANIMAIS ATIVOS",  String.valueOf(totalAnimaisFazenda()),  Tema.GREENL, "cadastrados", "users");
+        scArea    = new StatCard("FAZENDAS / LOTES", fazendaAreaLabel(),                    new Color(250, 200, 70), "fazendas/lotes", "map-pin");
+        scAlertas = new StatCard("ALERTAS",         String.valueOf(totalAlertasFazenda()),  new Color(240, 70, 70), "pendentes", "alert-triangle");
+        scColares = new StatCard("BRINCOS ATIVOS",  String.valueOf(totalColaresAtivosFA()), Tema.CYAN,   "conectados", "radio");
 
         scAnimais.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         scAnimais.addMouseListener(new MouseAdapter() { public void mouseClicked(MouseEvent e) { mainFrame.navegarPara(1); } });
@@ -92,8 +95,11 @@ public class DashboardScreen extends JPanel {
         c.add(top, BorderLayout.NORTH);
 
         // ── Grade: mapa + lista animais ─────────────────────────────────────
-        JPanel grade = new JPanel(new GridLayout(1, 2, 12, 0));
+        JPanel grade = new JPanel(new GridBagLayout());
         grade.setBackground(Tema.BG);
+        GridBagConstraints gc = new GridBagConstraints();
+        gc.fill = GridBagConstraints.BOTH;
+        gc.weighty = 1;
 
         // Card mapa
         JPanel cardMapa = Tema.criarCard();
@@ -125,8 +131,33 @@ public class DashboardScreen extends JPanel {
         leg.add(Tema.criarLabel("● FORA",     Tema.F_SMALL, Tema.RED));
         leg.add(Tema.criarLabel("◌ GEOFENCE", Tema.F_SMALL, Tema.CYAN));
         leg.add(Tema.criarLabel("— TRILHA",   Tema.F_SMALL, new Color(200, 80, 80)));
+        leg.setOpaque(false);
         cardMapa.add(leg, BorderLayout.SOUTH);
-        grade.add(cardMapa);
+        gc.gridx = 0; gc.weightx = 0.55; gc.insets = new Insets(0, 0, 0, 6);
+        grade.add(cardMapa, gc);
+
+        // Coluna da direita: gráficos em cima, tabela embaixo
+        JPanel direita = new JPanel(new GridBagLayout());
+        direita.setOpaque(false);
+        GridBagConstraints gd = new GridBagConstraints();
+        gd.fill = GridBagConstraints.BOTH;
+        gd.gridx = 0; gd.weightx = 1;
+
+        JPanel linhaGraficos = new JPanel(new GridLayout(1, 2, 12, 0));
+        linhaGraficos.setOpaque(false);
+        JPanel cardRosca = Tema.criarCard();
+        cardRosca.setLayout(new BorderLayout());
+        graficoStatus = new Graficos.Rosca("REBANHO POR SITUAÇÃO", "animais");
+        cardRosca.add(graficoStatus);
+        JPanel cardBarras = Tema.criarCard();
+        cardBarras.setLayout(new BorderLayout());
+        graficoAlertas = new Graficos.Barras("ALERTAS NOS ÚLTIMOS 14 DIAS", new Color(240, 90, 70));
+        cardBarras.add(graficoAlertas);
+        linhaGraficos.add(cardRosca);
+        linhaGraficos.add(cardBarras);
+        gd.gridy = 0; gd.weighty = 0.45; gd.insets = new Insets(0, 0, 12, 0);
+        direita.add(linhaGraficos, gd);
+        carregarGraficos();
 
         // Card lista de animais
         JPanel cardLista = Tema.criarCard();
@@ -148,7 +179,6 @@ public class DashboardScreen extends JPanel {
         };
         carregarTabelaAnimais();
         JTable tabela = Tema.criarTabela(modelAnimais);
-        tabela.getColumnModel().getColumn(4).setCellRenderer(statusRenderer());
 
         tabela.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
@@ -161,8 +191,12 @@ public class DashboardScreen extends JPanel {
                 }
             }
         });
+        topoLista.setOpaque(false);
         cardLista.add(Tema.criarScroll(tabela), BorderLayout.CENTER);
-        grade.add(cardLista);
+        gd.gridy = 1; gd.weighty = 0.55; gd.insets = new Insets(0, 0, 0, 0);
+        direita.add(cardLista, gd);
+        gc.gridx = 1; gc.weightx = 0.45; gc.insets = new Insets(0, 6, 0, 0);
+        grade.add(direita, gc);
         c.add(grade, BorderLayout.CENTER);
 
         // Timer de auto-refresh
@@ -209,6 +243,7 @@ public class DashboardScreen extends JPanel {
         scAlertas.atualizar(String.valueOf(totalAlertasFazenda()));
         scColares.atualizar(String.valueOf(totalColaresAtivosFA()));
         carregarTabelaAnimais();
+        carregarGraficos();
         // Atualiza título com a fazenda atual
         Fazenda fa = backend.getFazendaAtiva();
         String nomeFaz = fa != null ? " — " + fa.getNome() : " — TODAS AS FAZENDAS";
@@ -240,6 +275,49 @@ public class DashboardScreen extends JPanel {
                     a.getNome(), a.getNumeroBrinco(), a.getRaca(), a.getLote(), a.getStatus()});
     }
 
+    /** Preenche os gráficos: rebanho por situação e alertas por dia. */
+    private void carregarGraficos() {
+        if (graficoStatus == null || graficoAlertas == null) return;
+        try {
+            java.util.Map<String, Integer> porStatus = new java.util.LinkedHashMap<>();
+            for (Animal a : animaisDaFazenda()) {
+                String st = a.getStatus() == null || a.getStatus().isBlank() ? "Sem status" : a.getStatus();
+                porStatus.merge(st, 1, Integer::sum);
+            }
+            Color[] extra = {Tema.CYAN, Tema.PURPLE, Tema.BLUE, new Color(200, 200, 200)};
+            java.util.List<Graficos.Fatia> fatias = new java.util.ArrayList<>();
+            int k = 0;
+            for (java.util.Map.Entry<String, Integer> e : porStatus.entrySet()) {
+                String st = e.getKey().toLowerCase();
+                Color c = st.contains("ativo") ? new Color(72, 210, 90)
+                        : st.contains("vendid") ? new Color(250, 190, 60)
+                        : st.contains("abatid") ? new Color(230, 90, 80)
+                        : extra[k++ % extra.length];
+                fatias.add(new Graficos.Fatia(e.getKey(), e.getValue(), c));
+            }
+            graficoStatus.setDados(fatias);
+
+            Fazenda fa = backend.getFazendaAtiva();
+            java.util.List<Alerta> alertas = fa != null
+                    ? backend.alertaService.listarTodosPorFazenda(fa.getId())
+                    : backend.alertaService.listarTodos();
+            int dias = 14;
+            java.time.LocalDate hoje = java.time.LocalDate.now();
+            double[] valores = new double[dias];
+            String[] rotulos = new String[dias];
+            java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM");
+            for (int i = 0; i < dias; i++) rotulos[i] = hoje.minusDays(dias - 1 - i).format(fmt);
+            for (Alerta al : alertas) {
+                if (al.getDataHora() == null) continue;
+                long atras = java.time.temporal.ChronoUnit.DAYS.between(al.getDataHora().toLocalDate(), hoje);
+                if (atras >= 0 && atras < dias) valores[(int) (dias - 1 - atras)]++;
+            }
+            graficoAlertas.setDados(rotulos, valores);
+        } catch (Exception ex) {
+            System.err.println("[Dashboard] Erro ao montar gráficos: " + ex.getMessage());
+        }
+    }
+
     private String fazendaAreaLabel() {
         Fazenda fa = backend.getFazendaAtiva();
         if (fa != null) {
@@ -253,22 +331,6 @@ public class DashboardScreen extends JPanel {
     }
 
     private DefaultTableCellRenderer statusRenderer() {
-        return new DefaultTableCellRenderer() {
-            public Component getTableCellRendererComponent(
-                    JTable t, Object v, boolean sel, boolean foc, int row, int col) {
-                JLabel l = (JLabel) super.getTableCellRendererComponent(t, v, sel, foc, row, col);
-                l.setOpaque(true);
-                l.setFont(Tema.F_SMALL);
-                String val = v == null ? "" : v.toString();
-                if ("Ativo".equals(val)) {
-                    l.setBackground(new Color(26, 61, 28));  l.setForeground(Tema.GREEN3);
-                } else if ("Vendido".equals(val) || "Abatido".equals(val)) {
-                    l.setBackground(new Color(50, 40, 10));  l.setForeground(Tema.AMBER);
-                } else {
-                    l.setBackground(new Color(61, 26, 26));  l.setForeground(Tema.RED);
-                }
-                return l;
-            }
-        };
+        return new Tema.RendererStatus();
     }
 }

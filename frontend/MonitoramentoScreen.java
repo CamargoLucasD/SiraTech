@@ -367,36 +367,11 @@ public class MonitoramentoScreen extends JPanel {
 
     // ── Renderers ─────────────────────────────────────────────────────────────
     private DefaultTableCellRenderer tipoRenderer() {
-        return new DefaultTableCellRenderer() {
-            public Component getTableCellRendererComponent(
-                    JTable t, Object v, boolean sel, boolean foc, int row, int col) {
-                JLabel l = (JLabel) super.getTableCellRendererComponent(t, v, sel, foc, row, col);
-                l.setOpaque(true);
-                l.setFont(Tema.F_SMALL);
-                l.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
-                String val = v == null ? "" : v.toString();
-                if (val.contains("FORA"))         { l.setBackground(new Color(61, 26, 26)); l.setForeground(Tema.RED);    }
-                else if (val.contains("BATERIA")) { l.setBackground(new Color(61, 46, 10)); l.setForeground(Tema.AMBER);  }
-                else if (val.contains("SEM"))     { l.setBackground(new Color(30, 30, 60)); l.setForeground(Tema.BLUE);   }
-                else                              { l.setBackground(new Color(26, 61, 28)); l.setForeground(Tema.GREEN3); }
-                return l;
-            }
-        };
+        return new Tema.RendererStatus(v -> v.contains("FORA") ? Tema.RED : v.contains("BATERIA") ? Tema.AMBER : v.contains("SEM") ? Tema.BLUE : Tema.GREEN3);
     }
 
     private DefaultTableCellRenderer resolvidoRenderer() {
-        return new DefaultTableCellRenderer() {
-            public Component getTableCellRendererComponent(
-                    JTable t, Object v, boolean sel, boolean foc, int row, int col) {
-                JLabel l = (JLabel) super.getTableCellRendererComponent(t, v, sel, foc, row, col);
-                l.setOpaque(true);
-                l.setHorizontalAlignment(SwingConstants.CENTER);
-                l.setFont(Tema.F_LABEL);
-                if ("✔".equals(v)) { l.setBackground(new Color(26, 61, 28)); l.setForeground(Tema.GREEN3); }
-                else               { l.setBackground(new Color(61, 26, 26)); l.setForeground(Tema.RED);   }
-                return l;
-            }
-        };
+        return new Tema.RendererStatus(v -> "✔".equals(v) ? Tema.GREEN3 : Tema.RED);
     }
 
     // ── Ações ─────────────────────────────────────────────────────────────────

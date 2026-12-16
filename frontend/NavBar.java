@@ -66,7 +66,7 @@ public class NavBar extends JPanel {
         // Botões de navegação com ícones
         for (int i = 0; i < ABAS.length; i++) {
             final int idx = i;
-            JButton btn = new JButton(ABAS[i]);
+            JButton btn = new Tema.Botao(ABAS[i]);
             btn.setIcon(ico(ABAS_ICONS[i], 13));
             btn.setIconTextGap(5);
             btn.setFont(Tema.F_SMALL);
@@ -150,7 +150,7 @@ public class NavBar extends JPanel {
         // Botão fazenda ativa
         Fazenda fa = backend.authService.getFazendaAtiva();
         String nomeFaz = fa != null ? fa.getNome() : "Fazenda";
-        JButton btnFaz = new JButton(nomeFaz);
+        JButton btnFaz = new Tema.Botao(nomeFaz);
         btnFaz.setIcon(ico("map-pin", 13));
         btnFaz.setIconTextGap(5);
         btnFaz.setFont(Tema.F_SMALL);
@@ -189,7 +189,7 @@ public class NavBar extends JPanel {
         }
 
         // Botão trocar usuário / logout
-        JButton btnTrocar = new JButton("TROCAR");
+        JButton btnTrocar = new Tema.Botao("TROCAR");
         btnTrocar.setIcon(ico("log-out", 13));
         btnTrocar.setIconTextGap(5);
         btnTrocar.setFont(Tema.F_SMALL);

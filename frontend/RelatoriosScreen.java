@@ -370,44 +370,11 @@ public class RelatoriosScreen extends JPanel {
 
     // ── Renderers ─────────────────────────────────────────────────────────────
     private DefaultTableCellRenderer statusRenderer() {
-        return new DefaultTableCellRenderer() {
-            public Component getTableCellRendererComponent(
-                    JTable t, Object v, boolean sel, boolean foc, int row, int col) {
-                JLabel l = (JLabel) super.getTableCellRendererComponent(t, v, sel, foc, row, col);
-                l.setOpaque(true);
-                l.setFont(Tema.F_SMALL);
-                l.setHorizontalAlignment(SwingConstants.CENTER);
-                l.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
-                String val = v == null ? "" : v.toString();
-                if ("Ativo".equals(val)) {
-                    l.setBackground(new Color(26, 61, 28)); l.setForeground(Tema.GREEN3);
-                } else if ("Vendido".equals(val) || "Abatido".equals(val)) {
-                    l.setBackground(new Color(50, 40, 10)); l.setForeground(Tema.AMBER);
-                } else {
-                    l.setBackground(new Color(61, 26, 26)); l.setForeground(Tema.RED);
-                }
-                return l;
-            }
-        };
+        return new Tema.RendererStatus();
     }
 
     private DefaultTableCellRenderer alertasRenderer() {
-        return new DefaultTableCellRenderer() {
-            public Component getTableCellRendererComponent(
-                    JTable t, Object v, boolean sel, boolean foc, int row, int col) {
-                JLabel l = (JLabel) super.getTableCellRendererComponent(t, v, sel, foc, row, col);
-                l.setOpaque(true);
-                l.setHorizontalAlignment(SwingConstants.CENTER);
-                l.setFont(Tema.F_LABEL);
-                long val = v instanceof Long ? (Long) v : 0L;
-                if (val > 0) {
-                    l.setBackground(new Color(61, 26, 26)); l.setForeground(Tema.RED);
-                } else {
-                    l.setBackground(Tema.BG3); l.setForeground(Tema.TEXT3);
-                }
-                return l;
-            }
-        };
+        return new Tema.RendererStatus(v -> v.equals("0") || v.isEmpty() ? Tema.TEXT3 : Tema.RED);
     }
 
     private DefaultTableCellRenderer numRenderer(Color cor) {
@@ -418,6 +385,8 @@ public class RelatoriosScreen extends JPanel {
                 l.setHorizontalAlignment(SwingConstants.CENTER);
                 l.setFont(Tema.F_LABEL);
                 l.setForeground(cor);
+                l.setOpaque(true);
+                if (!sel) l.setBackground(row % 2 == 0 ? Tema.BG3 : Tema.LINHA_ALT);
                 return l;
             }
         };

@@ -336,21 +336,6 @@ public class FinanceiroScreen extends JPanel {
     }
 
     private DefaultTableCellRenderer tipoRenderer() {
-        return new DefaultTableCellRenderer() {
-            public Component getTableCellRendererComponent(
-                    JTable t, Object v, boolean sel, boolean foc, int row, int col) {
-                JLabel l = (JLabel) super.getTableCellRendererComponent(t, v, sel, foc, row, col);
-                l.setOpaque(true);
-                l.setFont(Tema.F_SMALL);
-                String val = v == null ? "" : v.toString();
-                switch (val) {
-                    case "Venda":  l.setBackground(new Color(26, 61, 28)); l.setForeground(Tema.GREEN3); break;
-                    case "Compra": l.setBackground(new Color(20, 40, 60)); l.setForeground(Tema.CYAN);   break;
-                    case "Abate":  l.setBackground(new Color(61, 26, 26)); l.setForeground(Tema.RED);    break;
-                    default:       l.setBackground(Tema.BG3);              l.setForeground(Tema.TEXT2);  break;
-                }
-                return l;
-            }
-        };
+        return new Tema.RendererStatus(v -> v.equals("Venda") ? Tema.GREEN3 : v.equals("Compra") ? Tema.CYAN : v.equals("Abate") ? Tema.RED : Tema.TEXT2);
     }
 }

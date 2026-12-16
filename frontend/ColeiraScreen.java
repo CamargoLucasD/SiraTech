@@ -544,33 +544,11 @@ public class ColeiraScreen extends JPanel {
     // ── Renderers — lógica original preservada ───────────────────────────────
 
     private DefaultTableCellRenderer batRenderer() {
-        return new DefaultTableCellRenderer() {
-            public Component getTableCellRendererComponent(
-                    JTable t, Object v, boolean sel, boolean foc, int row, int col) {
-                JLabel l = (JLabel) super.getTableCellRendererComponent(t, v, sel, foc, row, col);
-                l.setOpaque(true);
-                try {
-                    int b = Integer.parseInt(v.toString().replace("%", "").trim());
-                    if      (b <= 20) { l.setBackground(new Color(61, 26, 26)); l.setForeground(Tema.RED);    }
-                    else if (b <= 50) { l.setBackground(new Color(61, 46, 10)); l.setForeground(Tema.AMBER);  }
-                    else              { l.setBackground(new Color(26, 61, 28)); l.setForeground(Tema.GREEN3); }
-                } catch (Exception ignored) {}
-                return l;
-            }
-        };
+        return new Tema.RendererBateria();
     }
 
     private DefaultTableCellRenderer statusColRenderer() {
-        return new DefaultTableCellRenderer() {
-            public Component getTableCellRendererComponent(
-                    JTable t, Object v, boolean sel, boolean foc, int row, int col) {
-                JLabel l = (JLabel) super.getTableCellRendererComponent(t, v, sel, foc, row, col);
-                l.setOpaque(true);
-                if ("Disponível".equals(v)) { l.setBackground(new Color(26, 61, 28)); l.setForeground(Tema.GREEN3); }
-                else                        { l.setBackground(new Color(20, 40, 60)); l.setForeground(Tema.CYAN);   }
-                return l;
-            }
-        };
+        return new Tema.RendererStatus(v -> v.startsWith("Dispon") ? Tema.GREEN3 : Tema.CYAN);
     }
 
     // ── refresh externo (usado por DetalhesColeiraDialog) ────────────────────
