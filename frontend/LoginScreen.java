@@ -267,22 +267,11 @@ public class LoginScreen extends JPanel {
         gbc.gridy = 5; gbc.insets = new Insets(0, 0, 10, 0);
         formPanel.add(btnLogin, gbc);
 
-        // ── Botão criar conta ─────────────────────────────────────────────────
-        JButton btnConta = new JButton("Criar nova conta");
-        btnConta.setFont(Tema.F_SMALL);
-        btnConta.setForeground(Tema.TEXT3);
-        btnConta.setContentAreaFilled(false);
-        btnConta.setBorderPainted(false);
-        btnConta.setHorizontalAlignment(SwingConstants.CENTER);
-        Tema.semFoco(btnConta);
-        btnConta.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnConta.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseEntered(java.awt.event.MouseEvent e) { btnConta.setForeground(Tema.GREENL); }
-            public void mouseExited(java.awt.event.MouseEvent e)  { btnConta.setForeground(Tema.TEXT3);  }
-        });
-        btnConta.addActionListener(e -> abrirCadastro());
+        // Novas contas só são criadas por um administrador, em Config → Usuários.
+        JLabel lblConta = Tema.criarLabel("Sem acesso? Peça ao administrador.", Tema.F_SMALL, Tema.TEXT3);
+        lblConta.setHorizontalAlignment(SwingConstants.CENTER);
         gbc.gridy = 6; gbc.insets = new Insets(0, 0, 0, 0);
-        formPanel.add(btnConta, gbc);
+        formPanel.add(lblConta, gbc);
 
         box.add(formPanel);
 
@@ -325,31 +314,6 @@ public class LoginScreen extends JPanel {
             lblErro.setForeground(Tema.RED);
             lblErro.setText("Senha incorreta. " + rest + " tentativa(s) restante(s)");
             campoSenha.setText("");
-        }
-    }
-
-    private void abrirCadastro() {
-        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
-        form.setBackground(Tema.BG);
-        JTextField cL = Tema.criarCampo(""), cN = Tema.criarCampo("");
-        JPasswordField cS = Tema.criarSenha();
-        JComboBox<String> cP = Tema.criarCombo("Operador", "Administrador");
-        form.add(Tema.criarLabel("LOGIN:",         Tema.F_SMALL, Tema.TEXT3)); form.add(cL);
-        form.add(Tema.criarLabel("NOME COMPLETO:", Tema.F_SMALL, Tema.TEXT3)); form.add(cN);
-        form.add(Tema.criarLabel("SENHA:",         Tema.F_SMALL, Tema.TEXT3)); form.add(cS);
-        form.add(Tema.criarLabel("PERFIL:",        Tema.F_SMALL, Tema.TEXT3)); form.add(cP);
-        if (JOptionPane.showConfirmDialog(this, form, "Criar Conta",
-                JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-            String login = cL.getText().trim(), nome = cN.getText().trim(), senha = new String(cS.getPassword());
-            if (login.isEmpty() || senha.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Preencha login e senha!", "Aviso", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            boolean ok = backend.authService.cadastrarUsuario(
-                    login, senha, cP.getSelectedItem().toString(),
-                    nome.isEmpty() ? login : nome);
-            if (ok) JOptionPane.showMessageDialog(this, "Conta criada! Faça login.", "Sucesso", JOptionPane.INFORMATION_MESSAGE);
-            else    JOptionPane.showMessageDialog(this, "Login já existe!", "Erro",   JOptionPane.ERROR_MESSAGE);
         }
     }
 

@@ -68,6 +68,7 @@ public class AuthService {
     }
 
     public boolean cadastrarUsuario(String login, String senha, String perfil, String nomeCompleto) {
+        if (!isAdmin()) return false; // só um administrador logado cria usuários
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             long existe = session.createQuery(
                     "SELECT COUNT(u) FROM Usuario u WHERE u.login = :login", Long.class)
