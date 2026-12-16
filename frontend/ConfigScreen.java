@@ -180,14 +180,15 @@ public class ConfigScreen extends JPanel {
         btnNovo.addActionListener(e -> {
             JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
             form.setBackground(Tema.BG);
-            JTextField cL = Tema.criarCampo(""), cN = Tema.criarCampo(""), cS = Tema.criarCampo("");
+            JTextField cL = Tema.criarCampo(""), cN = Tema.criarCampo("");
+            JPasswordField cS = Tema.criarSenha();
             JComboBox<String> cP = Tema.criarCombo("Operador", "Administrador");
             form.add(Tema.criarLabel("LOGIN:",  Tema.F_SMALL, Tema.TEXT3)); form.add(cL);
             form.add(Tema.criarLabel("NOME:",   Tema.F_SMALL, Tema.TEXT3)); form.add(cN);
             form.add(Tema.criarLabel("SENHA:",  Tema.F_SMALL, Tema.TEXT3)); form.add(cS);
             form.add(Tema.criarLabel("PERFIL:", Tema.F_SMALL, Tema.TEXT3)); form.add(cP);
             if (JOptionPane.showConfirmDialog(this, form, "Novo Usuário", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-                String login = cL.getText().trim(), nome = cN.getText().trim(), senha = cS.getText().trim();
+                String login = cL.getText().trim(), nome = cN.getText().trim(), senha = new String(cS.getPassword());
                 if (login.isEmpty() || senha.isEmpty()) {
                     JOptionPane.showMessageDialog(this, "Preencha login e senha!", "Aviso", JOptionPane.WARNING_MESSAGE);
                     return;
@@ -225,9 +226,9 @@ public class ConfigScreen extends JPanel {
         card.add(secHeader);
         card.add(Box.createVerticalStrut(10));
 
-        JTextField cSenhaAtual = Tema.criarCampo(""); cSenhaAtual.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        JTextField cNovaSenha  = Tema.criarCampo(""); cNovaSenha.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        JTextField cConfSenha  = Tema.criarCampo(""); cConfSenha.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        JPasswordField cSenhaAtual = Tema.criarSenha(); cSenhaAtual.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        JPasswordField cNovaSenha  = Tema.criarSenha(); cNovaSenha.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        JPasswordField cConfSenha  = Tema.criarSenha(); cConfSenha.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
 
         card.add(Tema.criarLabel("SENHA ATUAL", Tema.F_SMALL, Tema.TEXT3));
         card.add(Box.createVerticalStrut(4)); card.add(cSenhaAtual); card.add(Box.createVerticalStrut(10));
@@ -239,10 +240,18 @@ public class ConfigScreen extends JPanel {
         JButton bAlterarSenha = Tema.criarBotaoPrimario("ALTERAR SENHA");
         bAlterarSenha.setIcon(ico("key", 14));
         bAlterarSenha.addActionListener(e -> {
-            if (!cNovaSenha.getText().equals(cConfSenha.getText())) {
+            String atual = new String(cSenhaAtual.getPassword());
+            String nova  = new String(cNovaSenha.getPassword());
+            if (!nova.equals(new String(cConfSenha.getPassword()))) {
                 JOptionPane.showMessageDialog(this, "Senhas não conferem!", "Erro", JOptionPane.ERROR_MESSAGE);
                 return;
             }
+            String erro = backend.authService.trocarMinhaSenha(atual, nova);
+            if (erro != null) {
+                JOptionPane.showMessageDialog(this, erro, "Erro", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            cSenhaAtual.setText(""); cNovaSenha.setText(""); cConfSenha.setText("");
             LogAtividades.registrar(backend.authService.getUsuarioLogado(), "Alterou senha");
             JOptionPane.showMessageDialog(this, "Senha alterada com sucesso!", "OK", JOptionPane.INFORMATION_MESSAGE);
         });

@@ -31,7 +31,12 @@ public class AuthService {
                     "FROM Usuario u WHERE u.login = :login AND u.ativo = true", Usuario.class);
             q.setParameter("login", login);
             Usuario u = q.uniqueResult();
-            if (u != null && u.getSenha().equals(senha)) {
+            if (u != null && Senhas.conferir(senha, u.getSenha())) {
+                if (!Senhas.estaCodificada(u.getSenha())) {
+                    // Senha antiga em texto puro: converte para a forma protegida agora.
+                    alterarSenha(u.getLogin(), senha);
+                    u.setSenha(Senhas.codificar(senha));
+                }
                 usuarioLogado = u;
 
                 if (fazendaAtiva == null) {
@@ -59,7 +64,7 @@ public class AuthService {
     }
 
     public boolean verificarSenha(String senha) {
-        return usuarioLogado != null && usuarioLogado.getSenha().equals(senha);
+        return usuarioLogado != null && Senhas.conferir(senha, usuarioLogado.getSenha());
     }
 
     public boolean cadastrarUsuario(String login, String senha, String perfil, String nomeCompleto) {
@@ -69,21 +74,33 @@ public class AuthService {
                     .setParameter("login", login).uniqueResult();
             if (existe > 0) return false;
             session.beginTransaction();
-            session.persist(new Usuario(login, senha, perfil, nomeCompleto));
+            session.persist(new Usuario(login, Senhas.codificar(senha), perfil, nomeCompleto));
             session.getTransaction().commit();
             return true;
         } catch (Exception e) { e.printStackTrace(); return false; }
     }
 
+    /** Troca a senha de quem está logado. Retorna null se deu certo, ou a mensagem de erro. */
+    public String trocarMinhaSenha(String atual, String nova) {
+        if (usuarioLogado == null) return "Nenhum usuário logado.";
+        if (!verificarSenha(atual)) return "A senha atual está errada.";
+        if (nova == null || nova.length() < 6) return "A nova senha precisa ter pelo menos 6 caracteres.";
+        if (nova.equals(atual)) return "A nova senha deve ser diferente da atual.";
+        if (!alterarSenha(usuarioLogado.getLogin(), nova)) return "Não foi possível salvar a nova senha.";
+        return null;
+    }
+
     public boolean alterarSenha(String login, String novaSenha) {
+        String codificada = Senhas.codificar(novaSenha);
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             session.beginTransaction();
             session.createMutationQuery(
                     "UPDATE Usuario u SET u.senha = :senha WHERE u.login = :login")
-                    .setParameter("senha", novaSenha)
+                    .setParameter("senha", codificada)
                     .setParameter("login", login)
                     .executeUpdate();
             session.getTransaction().commit();
+            if (usuarioLogado != null && login.equals(usuarioLogado.getLogin())) usuarioLogado.setSenha(codificada);
             return true;
         } catch (Exception e) { e.printStackTrace(); return false; }
     }

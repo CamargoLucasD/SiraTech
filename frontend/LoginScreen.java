@@ -331,7 +331,8 @@ public class LoginScreen extends JPanel {
     private void abrirCadastro() {
         JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
         form.setBackground(Tema.BG);
-        JTextField cL = Tema.criarCampo(""), cN = Tema.criarCampo(""), cS = Tema.criarCampo("");
+        JTextField cL = Tema.criarCampo(""), cN = Tema.criarCampo("");
+        JPasswordField cS = Tema.criarSenha();
         JComboBox<String> cP = Tema.criarCombo("Operador", "Administrador");
         form.add(Tema.criarLabel("LOGIN:",         Tema.F_SMALL, Tema.TEXT3)); form.add(cL);
         form.add(Tema.criarLabel("NOME COMPLETO:", Tema.F_SMALL, Tema.TEXT3)); form.add(cN);
@@ -339,7 +340,7 @@ public class LoginScreen extends JPanel {
         form.add(Tema.criarLabel("PERFIL:",        Tema.F_SMALL, Tema.TEXT3)); form.add(cP);
         if (JOptionPane.showConfirmDialog(this, form, "Criar Conta",
                 JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-            String login = cL.getText().trim(), nome = cN.getText().trim(), senha = cS.getText().trim();
+            String login = cL.getText().trim(), nome = cN.getText().trim(), senha = new String(cS.getPassword());
             if (login.isEmpty() || senha.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Preencha login e senha!", "Aviso", JOptionPane.WARNING_MESSAGE);
                 return;
