@@ -16,7 +16,7 @@ public class DetalhesAnimalDialog extends JDialog {
 
     public DetalhesAnimalDialog(Window owner, Animal animal, Backend backend) {
         super(owner, "Detalhes: " + animal.getNome(), ModalityType.APPLICATION_MODAL);
-        setSize(640, 540);
+        setSize(700, 640);
         setLocationRelativeTo(owner);
         setResizable(false);
         getContentPane().setBackground(Tema.BG);
@@ -36,7 +36,7 @@ public class DetalhesAnimalDialog extends JDialog {
         lblNome.setIconTextGap(10);
         head.add(lblNome, BorderLayout.WEST);
 
-        JPanel badges = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        JPanel badges = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         badges.setOpaque(false);
 
         // Badge de brinco com ícone de tag
@@ -52,8 +52,8 @@ public class DetalhesAnimalDialog extends JDialog {
         if (animal.getFazendaNome() != null && !animal.getFazendaNome().isEmpty())
             addBadge(badges, animal.getFazendaNome(), Tema.TEXT2, Tema.BG3);
 
-        head.add(badges, BorderLayout.EAST);
-        add(head, BorderLayout.NORTH);
+        // Ficha no estilo de jogo: retrato animado + barras de atributos (os selos vão junto)
+        add(new FichaAnimal(animal, backend, badges), BorderLayout.NORTH);
 
         // ── Abas ────────────────────────────────────────────────────────────
         JTabbedPane abas = Tema.criarAbas();

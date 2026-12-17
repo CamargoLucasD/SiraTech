@@ -286,6 +286,17 @@ public class ConfigScreen extends JPanel {
         card.add(chkVacina);  card.add(Box.createVerticalStrut(8));
         card.add(chkSinal);   card.add(Box.createVerticalStrut(14));
 
+        // Avisos deste computador (valem na hora, ficam guardados)
+        JCheckBox chkTela = criarCheck("Mostrar aviso na tela quando chegar alerta novo", Preferencias.avisosNaTela());
+        JCheckBox chkSom  = criarCheck("Tocar som nos avisos", Preferencias.somAvisos());
+        chkTela.addActionListener(e -> Preferencias.avisosNaTela(chkTela.isSelected()));
+        chkSom.addActionListener(e -> {
+            Preferencias.somAvisos(chkSom.isSelected());
+            if (chkSom.isSelected()) Preferencias.tocarAlerta();
+        });
+        card.add(chkTela); card.add(Box.createVerticalStrut(8));
+        card.add(chkSom);  card.add(Box.createVerticalStrut(14));
+
         JTextField cEmail = Tema.criarCampo("email@fazenda.com");
         cEmail.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         card.add(Tema.criarLabel("E-MAIL PARA NOTIFICAÇÕES", Tema.F_SMALL, Tema.TEXT3));

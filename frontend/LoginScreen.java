@@ -273,6 +273,29 @@ public class LoginScreen extends JPanel {
         gbc.gridy = 6; gbc.insets = new Insets(0, 0, 0, 0);
         formPanel.add(lblConta, gbc);
 
+        // Situação da conexão com o servidor (o programa conecta enquanto você digita)
+        JLabel lblServidor = Tema.criarLabel("", Tema.F_SMALL, Tema.TEXT3);
+        lblServidor.setHorizontalAlignment(SwingConstants.CENTER);
+        gbc.gridy = 7; gbc.insets = new Insets(10, 0, 0, 0);
+        formPanel.add(lblServidor, gbc);
+        Timer conexao = new Timer(250, null);
+        conexao.addActionListener(e -> {
+            if (HibernateUtil.pronto()) {
+                lblServidor.setForeground(Tema.GREEN3);
+                lblServidor.setText("●  Servidor conectado");
+                conexao.stop();
+            } else if (HibernateUtil.falhou()) {
+                lblServidor.setForeground(Tema.RED);
+                lblServidor.setText("●  Sem conexão com o servidor — verifique a internet");
+            } else {
+                boolean pisca = (System.currentTimeMillis() / 400) % 2 == 0;
+                lblServidor.setForeground(pisca ? Tema.AMBER : Tema.TEXT3);
+                lblServidor.setText("●  Conectando ao servidor...");
+            }
+        });
+        conexao.setInitialDelay(0);
+        conexao.start();
+
         box.add(formPanel);
 
         // Enter no campo de senha também faz login — lógica original preservada

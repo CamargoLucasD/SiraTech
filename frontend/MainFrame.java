@@ -101,6 +101,45 @@ public class MainFrame extends JFrame {
 
     { setGlassPane(barra); barra.setVisible(true); }
 
+    // ── Avisos de alerta novo (estilo jogo) ──────────────────────────────────
+    private int ultimoAlertaVisto = -1;   // -1 = ainda não olhou (não avisa o que já existia)
+    private boolean olhandoAlertas = false;
+    {
+        new Timer(5000, e -> procurarAlertasNovos()).start();
+    }
+
+    private void procurarAlertasNovos() {
+        if (!backend.authService.isLogado() || olhandoAlertas) return;
+        olhandoAlertas = true;
+        Fundo.carregar(backend.alertaService::listarAtivos, ativos -> {
+            olhandoAlertas = false;
+            int maior = ultimoAlertaVisto;
+            java.util.List<Alerta> novos = new java.util.ArrayList<>();
+            for (Alerta a : ativos) {
+                if (a.getId() > ultimoAlertaVisto && ultimoAlertaVisto >= 0) novos.add(a);
+                maior = Math.max(maior, a.getId());
+            }
+            ultimoAlertaVisto = Math.max(maior, 0);
+            if (novos.isEmpty() || !Preferencias.avisosNaTela()) return;
+            novos.sort((x, y) -> Integer.compare(x.getId(), y.getId()));
+            for (Alerta a : novos.subList(Math.max(0, novos.size() - 3), novos.size())) {
+                String tipo = a.getTipo() == null ? "ALERTA" : switch (a.getTipo()) {
+                    case FORA_DA_AREA  -> "ANIMAL FORA DA ÁREA";
+                    case BATERIA_BAIXA -> "BATERIA BAIXA";
+                    case SEM_SINAL     -> "BRINCO SEM SINAL";
+                    case RETORNOU      -> "ANIMAL VOLTOU";
+                };
+                Color cor = a.getTipo() == Alerta.Tipo.RETORNOU ? Tema.GREEN3
+                          : a.getTipo() == Alerta.Tipo.BATERIA_BAIXA ? Tema.AMBER : Tema.RED;
+                barra.aviso(tipo, a.getMensagem() != null ? a.getMensagem() : "", cor);
+            }
+            if (Preferencias.somAvisos()) Preferencias.tocarAlerta();
+        });
+    }
+
+    /** Usado pelos testes para mostrar um aviso. */
+    void mostrarAviso(String titulo, String texto, Color cor) { barra.aviso(titulo, texto, cor); }
+
     public void navegarPara(int tela) {
         if (!backend.authService.isLogado()) {
             cardLayout.show(painelPrincipal, "LOGIN");
@@ -129,6 +168,7 @@ public class MainFrame extends JFrame {
                     if (!telaCriada[tela] || tela == TELA_CONFIG) criarTela(tela);
                     else atualizarTela(tela);
                     cardLayout.show(painelPrincipal, NOMES[tela]);
+                    barra.trocaDeTela();
                     if (depois != null) depois.run();
                 } catch (Exception e) {
                     e.printStackTrace();

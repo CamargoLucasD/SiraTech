@@ -6,7 +6,13 @@ import io.github.cdimascio.dotenv.Dotenv;
 
 public class HibernateUtil {
 
-    private static SessionFactory sessionFactory;
+    private static volatile SessionFactory sessionFactory;
+    private static volatile boolean falhou = false;
+
+    /** true quando a conexão com o banco já está pronta. */
+    public static boolean pronto() { return sessionFactory != null; }
+    /** true se a última tentativa de conectar deu erro. */
+    public static boolean falhou() { return falhou && sessionFactory == null; }
 
     public static synchronized SessionFactory getSessionFactory() {
         if (sessionFactory == null) {
@@ -59,8 +65,10 @@ public class HibernateUtil {
                 sessionFactory = config.buildSessionFactory();
 
             } catch (IllegalStateException e) {
+                falhou = true;
                 throw e;
             } catch (Exception e) {
+                falhou = true;
                 throw new RuntimeException("Erro ao iniciar Hibernate: " + e.getMessage(), e);
             }
         }

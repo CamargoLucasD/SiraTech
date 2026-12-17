@@ -111,6 +111,11 @@ public class DashboardScreen extends JPanel {
         cardMapa.add(lblMapa, BorderLayout.NORTH);
 
         mapaPanel = new MapaPanel(backend, animaisDaFazenda());
+        // Clique numa vaca do mapa abre a ficha dela (busca por trás, sem travar)
+        mapaPanel.setOnFichaAnimal(id -> Fundo.carregar(
+                () -> backend.animalService.buscarPorId(id),
+                animal -> animal.ifPresent(an -> new DetalhesAnimalDialog(
+                        SwingUtilities.getWindowAncestor(DashboardScreen.this), an, backend))));
 
         // ── Ativa modo ao vivo se houver fazenda ativa ───────────────────────
         Fazenda fazendaAtiva = backend.getFazendaAtiva();

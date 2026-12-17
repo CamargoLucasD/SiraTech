@@ -39,20 +39,20 @@ public class NavBar extends JPanel {
         this.backend   = backend;
 
         setBackground(Tema.BG2);
-        setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Tema.BORDER));
+        setOpaque(false);   // fundo pintado em paintComponent (HUD do jogo)
         setLayout(new BorderLayout());
         setPreferredSize(new Dimension(0, 52));
 
         // ── Esquerda: brand + abas ────────────────────────────────────────────
         JPanel esq = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 9));
-        esq.setBackground(Tema.BG2);
+        esq.setOpaque(false);
 
         // Brand com ícone
         JPanel brand = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
-        brand.setBackground(Tema.BG2);
-        brand.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 14));
-        JLabel icoB = new JLabel(ico("fundologin", 16));
-        JLabel lblB = Tema.criarLabel("SIRATECH", Tema.F_MONO, Tema.CYAN);
+        brand.setOpaque(false);
+        brand.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 12));
+        JComponent icoB = new LogoSiratech();   // o mesmo logo do jogo (simulador)
+        JLabel lblB = Tema.criarLabel("SIRATECH", new Font("Segoe UI", Font.BOLD, 15), Tema.GREENL);
         brand.add(icoB);
         brand.add(lblB);
         esq.add(brand);
@@ -97,7 +97,7 @@ public class NavBar extends JPanel {
         }
 
         // Campo de busca global
-        JTextField campoBusca = new JTextField(13);
+        JTextField campoBusca = new JTextField(9);
         campoBusca.setBackground(new Color(18, 32, 20));
         campoBusca.setForeground(Tema.TEXT3);
         campoBusca.setCaretColor(Tema.GREENL);
@@ -126,7 +126,7 @@ public class NavBar extends JPanel {
 
         // ── Direita: alertas + fazenda + usuário + trocar ─────────────────────
         JPanel dir = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 12));
-        dir.setBackground(Tema.BG2);
+        dir.setOpaque(false);
 
         // Sino de alertas com ícone SVG
         lblAlerta = new JLabel();
@@ -173,7 +173,7 @@ public class NavBar extends JPanel {
         String nomeUser = backend.authService.getUsuarioAtual() != null
                 ? backend.authService.getUsuarioAtual().getNomeCompleto() : "";
         JPanel usuarioPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-        usuarioPanel.setBackground(Tema.BG2);
+        usuarioPanel.setOpaque(false);
         usuarioPanel.add(new JLabel(ico("user", 13)));
         JLabel lblUsuario = Tema.criarLabel(nomeUser, Tema.F_SMALL, Tema.GREEN3);
         usuarioPanel.add(lblUsuario);
@@ -235,6 +235,48 @@ public class NavBar extends JPanel {
                 btnFaz.setText(atual != null ? atual.getNome() : "Fazenda");
             }
         });
+    }
+
+    // ── Fundo da barra no estilo HUD do jogo ─────────────────────────────────
+    @Override
+    protected void paintComponent(Graphics g0) {
+        Graphics2D g = (Graphics2D) g0.create();
+        int w = getWidth(), h = getHeight();
+        g.setPaint(new GradientPaint(0, 0, new Color(18, 38, 22), 0, h, new Color(8, 18, 11)));
+        g.fillRect(0, 0, w, h);
+        // brilho suave atrás do logo
+        g.setPaint(new RadialGradientPaint(new java.awt.geom.Point2D.Double(60, h / 2.0), 180f,
+                new float[]{0f, 1f}, new Color[]{new Color(72, 220, 110, 40), new Color(72, 220, 110, 0)}));
+        g.fillRect(0, 0, 260, h);
+        // linha neon embaixo
+        g.setPaint(new LinearGradientPaint(0, 0, w, 0, new float[]{0f, 0.5f, 1f},
+                new Color[]{new Color(72, 220, 110, 40), new Color(120, 255, 170, 200), new Color(72, 220, 110, 40)}));
+        g.fillRect(0, h - 1, w, 1);
+        g.setPaint(new GradientPaint(0, h - 6, new Color(90, 255, 150, 0), 0, h, new Color(90, 255, 150, 26)));
+        g.fillRect(0, h - 6, w, 5);
+        g.dispose();
+    }
+
+    /** Cabeça de boi: o mesmo logo da barra do simulador. */
+    private static class LogoSiratech extends JComponent {
+        LogoSiratech() { setPreferredSize(new Dimension(28, 28)); }
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.scale(28 / 34.0, 28 / 34.0);
+            g.setPaint(new GradientPaint(0, 0, new Color(90, 220, 130), 0, 34, new Color(30, 120, 70)));
+            g.fillRoundRect(1, 1, 32, 32, 10, 10);
+            g.setColor(new Color(10, 30, 18));
+            g.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.drawArc(5, 6, 10, 10, 90, 120);
+            g.drawArc(19, 6, 10, 10, -30, 120);
+            g.fillRoundRect(11, 10, 12, 15, 8, 8);
+            g.setColor(new Color(90, 220, 130));
+            g.fillOval(13, 20, 3, 3);
+            g.fillOval(18, 20, 3, 3);
+            g.dispose();
+        }
     }
 
     // ── Selecionar fazenda ────────────────────────────────────────────────────
