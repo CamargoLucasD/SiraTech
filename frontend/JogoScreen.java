@@ -466,10 +466,11 @@ public class JogoScreen extends JPanel {
         private void menuPlantar(JButton origem) {
             JPopupMenu m = new JPopupMenu();
             for (JogoEstado.Cultura c : JogoEstado.Cultura.values()) {
-                boolean bloq = estado.nivel() < c.nivelMinimo;
+                boolean bloq = estado.nivel() < c.nivelMinimo, fora = !c.daEstacao();
                 JMenuItem it = new JMenuItem(c.nome + (bloq ? "  (libera no nível " + c.nivelMinimo + ")"
+                    : fora ? "  (planta de " + c.nomeEstacao() + ")"
                     : "  ·  pronto em " + c.segundos + " s  ·  " + estado.qtd("semente:" + c.name()) + " sementes"));
-                it.setEnabled(!bloq);
+                it.setEnabled(!bloq && !fora);
                 it.addActionListener(e -> enviar(fazenda, null, JogoOrdem.PLANTAR, c.name()));
                 m.add(it);
             }
@@ -533,6 +534,10 @@ public class JogoScreen extends JPanel {
                     case CAPIM -> new Color(130, 200, 70);
                     case MILHO -> new Color(250, 206, 60);
                     case SOJA -> new Color(196, 178, 80);
+                    case MELANCIA -> new Color(60, 130, 50);
+                    case ABOBORA -> new Color(240, 140, 40);
+                    case MORANGO -> new Color(220, 40, 50);
+                    case GIRASSOL -> new Color(250, 200, 30);
                 };
                 // plantinhas crescendo
                 int alt = (int) (6 + 16 * Math.min(1, c.progresso));

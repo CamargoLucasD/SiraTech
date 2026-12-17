@@ -16,9 +16,24 @@ public class JogoEstado {
 
     /** Mesmos dados do catálogo do simulador. */
     public enum Cultura {
-        CAPIM("Capim", 45, 5, 1), MILHO("Milho", 90, 12, 1), SOJA("Soja", 150, 24, 2);
+        CAPIM("Capim", 45, 5, 1, null), MILHO("Milho", 90, 12, 1, null), SOJA("Soja", 150, 24, 2, null),
+        MELANCIA("Melancia", 170, 42, 2, "VERAO"), ABOBORA("Abóbora", 160, 38, 2, "OUTONO"),
+        MORANGO("Morango", 140, 17, 3, "INVERNO"), GIRASSOL("Girassol", 120, 22, 2, "PRIMAVERA");
         public final String nome; public final int segundos, precoVenda, nivelMinimo;
-        Cultura(String n, int s, int p, int nv) { nome = n; segundos = s; precoVenda = p; nivelMinimo = nv; }
+        /** Estação da planta (null = o ano todo): fora dela só nasce na estufa do sítio do jogo. */
+        public final String estacao;
+        Cultura(String n, int s, int p, int nv, String e) { nome = n; segundos = s; precoVenda = p; nivelMinimo = nv; estacao = e; }
+        /** Dá para plantar nas fazendas agora? (a estação do jogo é a do mês de verdade) */
+        public boolean daEstacao() { return estacao == null || estacao.equals(estacaoAgora()); }
+        public String nomeEstacao() {
+            return estacao == null ? "o ano todo" : switch (estacao) { case "OUTONO" -> "outono"; case "INVERNO" -> "inverno"; case "PRIMAVERA" -> "primavera"; default -> "verão"; };
+        }
+    }
+
+    /** Mesma regra do simulador: dez-fev verão, mar-mai outono, jun-ago inverno, set-nov primavera. */
+    public static String estacaoAgora() {
+        int m = java.time.LocalDate.now().getMonthValue();
+        return m == 12 || m <= 2 ? "VERAO" : m <= 5 ? "OUTONO" : m <= 8 ? "INVERNO" : "PRIMAVERA";
     }
 
     public static final class Canteiro {
@@ -90,7 +105,9 @@ public class JogoEstado {
             {"OVO", "Ovo", 9}, {"MEL", "Mel silvestre", 45},
             {"OMELETE", "Omelete", 40}, {"BOLO_MILHO", "Bolo de milho", 70}, {"PAMONHA", "Pamonha", 55},
             {"SALADA_FRUTAS", "Salada de frutas", 45}, {"PEIXE_ASSADO", "Peixe assado", 75}, {"DOCE_LEITE", "Doce de leite", 120},
-            {"TRUFA", "Trufa", 80}, {"LA", "Lã", 28}, {"FRITADA_TRUFA", "Fritada com trufa", 210}};
+            {"TRUFA", "Trufa", 80}, {"LA", "Lã", 28}, {"FRITADA_TRUFA", "Fritada com trufa", 210},
+            {"QUEIJO", "Queijo minas", 90}, {"NOVELO", "Novelo de lã", 70}, {"CACHECOL", "Cachecol de lã", 260},
+            {"SUCO", "Suco de fruta", 35}, {"GELEIA", "Geleia caseira", 110}};
         for (Object[] r : t) EXTRAS.put((String) r[0], new Object[]{r[1], r[2]});
     }
 
