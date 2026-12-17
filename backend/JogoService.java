@@ -32,9 +32,15 @@ public class JogoService {
 
     /** Manda uma ordem; o simulador cumpre em poucos segundos se estiver aberto. */
     public JogoOrdem enviar(Integer fazendaId, String fazendaNome, String tipo, String parametro, String usuario) {
+        return enviar(fazendaId, fazendaNome, tipo, parametro, usuario, JogoOrdem.AUTOMATICO);
+    }
+
+    /** modo: AUTOMATICO (o peão faz na hora) ou TAREFA (o fazendeiro do jogo anda até lá e faz). */
+    public JogoOrdem enviar(Integer fazendaId, String fazendaNome, String tipo, String parametro, String usuario, String modo) {
         try (Session s = HibernateUtil.getSessionFactory().openSession()) {
             s.beginTransaction();
             JogoOrdem o = new JogoOrdem(fazendaId, fazendaNome, tipo, parametro, usuario);
+            o.setModo(modo);
             s.persist(o);
             s.getTransaction().commit();
             return o;
@@ -49,7 +55,7 @@ public class JogoService {
         try (Session s = HibernateUtil.getSessionFactory().openSession()) {
             s.beginTransaction();
             JogoOrdem o = s.get(JogoOrdem.class, id);
-            boolean ok = o != null && JogoOrdem.PENDENTE.equals(o.getStatus());
+            boolean ok = o != null && (JogoOrdem.PENDENTE.equals(o.getStatus()) || JogoOrdem.EM_ANDAMENTO.equals(o.getStatus()));
             if (ok) o.setStatus(JogoOrdem.CANCELADA);
             s.getTransaction().commit();
             return ok;

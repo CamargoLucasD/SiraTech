@@ -250,6 +250,11 @@ public class MapaPanel extends JPanel {
             }
             SwingUtilities.invokeLater(() -> { pontosMundo = novosPontos; nomesMundo = novosNomes; });
 
+            // Fazendeiro do jogo (personagem do simulador): onde ele está agora
+            JogoEstado je = jogoService.lerEstado();
+            double[] fz = Double.isNaN(je.jogadorX) ? null : new double[]{je.jogadorX, je.jogadorY, je.aoVivo() ? 1 : 0};
+            SwingUtilities.invokeLater(() -> fazendeiroAlvo = fz);
+
             Map<Integer, Localizacao> porAnimal = new HashMap<>();
             for (Localizacao loc : recentes) {
                 if (loc.getAnimal() == null) continue;
@@ -364,6 +369,55 @@ public class MapaPanel extends JPanel {
     private final Map<String, Integer> idPorNome   = new java.util.concurrent.ConcurrentHashMap<>();
     private java.awt.image.BufferedImage fundoCache;
     private double tempoAnim = 0;
+
+    // ── Fazendeiro do jogo (anda até a última posição gravada pelo simulador) ──
+    private final JogoService jogoService = new JogoService();
+    private double[] fazendeiroAlvo;              // {x, y, aoVivo} no mundo
+    private jogo.Fazendeiro fazendeiro;
+
+    private void atualizarFazendeiro(double dt) {
+        double[] a = fazendeiroAlvo;
+        if (a == null) { fazendeiro = null; return; }
+        if (fazendeiro == null || Math.hypot(a[0] - fazendeiro.x, a[1] - fazendeiro.y) > 700) {
+            fazendeiro = new jogo.Fazendeiro(a[0], a[1]);
+            return;
+        }
+        double dx = a[0] - fazendeiro.x, dy = a[1] - fazendeiro.y;
+        boolean longe = Math.hypot(dx, dy) > 6;
+        fazendeiro.atualizar(dt, longe ? Math.signum(Math.round(dx / 4)) : 0, longe ? Math.signum(Math.round(dy / 4)) : 0, false, (x, y) -> true);
+    }
+
+    /** O fazendeiro no mapa da fazenda (coordenadas 1600x1200 da fazenda aberta), se ele estiver nela. */
+    private void desenharFazendeiroNaFazenda(Graphics2D gm, double s) {
+        jogo.Fazendeiro f = fazendeiro;
+        if (f == null || fazendaAtiva == null) return;
+        Mundo.Lote l = mundo.loteDaFazenda(fazendaAtiva.getId());
+        if (l == null || !l.contem(f.x, f.y)) return;
+        Graphics2D d = (Graphics2D) gm.create();
+        d.translate(l.x0 * -1.0, l.y0 * -1.0);
+        double k = Math.max(1, 0.9 / s);
+        d.translate(f.x, f.y);
+        d.scale(k, k);
+        d.translate(-f.x, -f.y);
+        f.desenhar(d, tempoAnim);
+        d.dispose();
+        rotuloFazendeiro(gm, f.x - l.x0, f.y - l.y0 - 44 * k, k);
+    }
+
+    private void rotuloFazendeiro(Graphics2D g, double x, double y, double k) {
+        boolean vivo = fazendeiroAlvo != null && fazendeiroAlvo[2] > 0;
+        String t = vivo ? "Fazendeiro" : "Fazendeiro (última posição)";
+        Graphics2D d = (Graphics2D) g.create();
+        d.translate(x, y);
+        d.scale(k, k);
+        d.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        int tw = d.getFontMetrics().stringWidth(t);
+        d.setColor(new Color(20, 16, 6, 200));
+        d.fillRoundRect(-tw / 2 - 8, -14, tw + 16, 19, 10, 10);
+        d.setColor(new Color(255, 214, 70));
+        d.drawString(t, -tw / 2, 0);
+        d.dispose();
+    }
     private long ultimoQuadro = System.nanoTime();
 
     /** Liga o relógio da animação (~30 quadros por segundo, só enquanto o mapa aparece). */
@@ -377,6 +431,7 @@ public class MapaPanel extends JPanel {
             frame = (int) (tempoAnim / 0.7);
             atualizarVacas(dt);
             atualizarCenario(dt);
+            atualizarFazendeiro(dt);
             repaint();
         });
         t.start();
@@ -700,6 +755,8 @@ public class MapaPanel extends JPanel {
             VacaArtista.desenhar(gc, v.pelagem, pose, v.passo, v.andando, tempoAnim, v.semente);
             gc.dispose();
         }
+
+        desenharFazendeiroNaFazenda(gm, s);
 
         // Copas das árvores por cima das vacas (ficam transparentes se tiver vaca embaixo)
         double vento = 0.6 + 0.4 * Math.sin(tempoAnim * 0.13);
@@ -1095,6 +1152,20 @@ public class MapaPanel extends JPanel {
             g.setColor(l.tipo == Mundo.Tipo.FAZENDA && cont[l.indice][1] > 0 ? new Color(255, 130, 120) : Tema.TEXT2);
             g.drawString(sub, (int) cx - m2.stringWidth(sub) / 2, by + 28);
         }
+
+        // Fazendeiro do jogo
+        if (fazendeiro != null) {
+            double fx = ox + fazendeiro.x * s, fy = oy + fazendeiro.y * s;
+            double pul = 0.5 + 0.5 * Math.sin(tempoAnim * 4);
+            g.setColor(new Color(255, 214, 70, (int) (60 + 60 * pul)));
+            g.fill(new java.awt.geom.Ellipse2D.Double(fx - 12, fy - 12, 24, 24));
+            g.setColor(new Color(60, 35, 0));
+            g.fill(new java.awt.geom.Ellipse2D.Double(fx - 7, fy - 7, 14, 14));
+            g.setColor(new Color(255, 214, 70));
+            g.fill(new java.awt.geom.Ellipse2D.Double(fx - 5.5, fy - 5.5, 11, 11));
+            rotuloFazendeiro(g, fx, fy + 28, 1);   // embaixo do ponto (em cima fica o nome da fazenda)
+        }
+
 
         // Dica embaixo
         g.setFont(new Font("Segoe UI", Font.BOLD, 11));

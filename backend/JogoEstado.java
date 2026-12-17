@@ -56,6 +56,9 @@ public class JogoEstado {
     public boolean existe;
     public long moedas = 300;
     public int xp;
+    /** Onde o fazendeiro (personagem do jogo) está no mundo; NaN = ainda não andou. */
+    public double jogadorX = Double.NaN, jogadorY = Double.NaN;
+    public String jogadorLugar = "";
     public LocalDateTime atualizadoEm;
     public final Map<String, Integer> celeiro = new TreeMap<>();
     public final Map<Integer, Horta> hortas = new HashMap<>();
@@ -100,6 +103,11 @@ public class JogoEstado {
         try { p.load(new StringReader(save.getDados())); } catch (Exception ex) { return e; }
         e.moedas = Long.parseLong(p.getProperty("moedas", "300"));
         e.xp = Integer.parseInt(p.getProperty("xp", "0"));
+        try {
+            e.jogadorX = Double.parseDouble(p.getProperty("jogador.x", "NaN"));
+            e.jogadorY = Double.parseDouble(p.getProperty("jogador.y", "NaN"));
+            e.jogadorLugar = p.getProperty("jogador.lugar", "");
+        } catch (Exception ex) { e.jogadorX = e.jogadorY = Double.NaN; }
         for (String k : p.stringPropertyNames()) {
             try {
                 String v = p.getProperty(k);

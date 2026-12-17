@@ -30,6 +30,11 @@ public class JogoScreen extends JPanel {
 
     private StatCard cardMoedas, cardNivel, cardMissoes, cardSimulador;
     private final JLabel lblSimulador = new JLabel(" ");
+    private final JLabel lblFazendeiro = new JLabel(" ");
+    private final JLabel lblFazendeiroSub = new JLabel(" ");
+    private static final java.util.prefs.Preferences PREFS = java.util.prefs.Preferences.userRoot().node("siratech/jogo");
+    private final JComboBox<String> comboModo = new JComboBox<>(new String[]{
+        "O peão faz sozinho, na hora", "Vira tarefa para o fazendeiro (você anda até lá no simulador)"});
     private final JPanel gradeFazendas = new JPanel(new GridLayout(0, 2, 14, 14));
     private final Map<Integer, CartaoFazenda> cartoes = new LinkedHashMap<>();
     private final JPanel listaCeleiro = new JPanel();
@@ -90,8 +95,12 @@ public class JogoScreen extends JPanel {
         alinhar(p, placar);
         p.add(Box.createVerticalStrut(18));
 
+        // Fazendeiro (personagem) + quem cumpre as ordens
+        alinhar(p, faixaFazendeiro());
+        p.add(Box.createVerticalStrut(18));
+
         // Fazendas
-        alinhar(p, secao("FAZENDAS", "horta, leite e cocho de cada fazenda — os botões mandam a ordem para o peão"));
+        alinhar(p, secao("FAZENDAS", "horta, leite e cocho de cada fazenda — os botões mandam a ordem (para o peão ou para o fazendeiro, como escolhido acima)"));
         p.add(Box.createVerticalStrut(8));
         gradeFazendas.setOpaque(false);
         alinhar(p, gradeFazendas);
@@ -131,6 +140,37 @@ public class JogoScreen extends JPanel {
         p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
         return p;
     }
+
+    private JComponent faixaFazendeiro() {
+        Tema.Cartao c = new Tema.Cartao(new Color(255, 214, 70));
+        c.setLayout(new BorderLayout(16, 0));
+        c.setBorder(new EmptyBorder(12, 16, 12, 16));
+        JPanel esq = new JPanel(new GridLayout(2, 1, 0, 2));
+        esq.setOpaque(false);
+        JPanel l1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        l1.setOpaque(false);
+        l1.add(Tema.criarLabel("FAZENDEIRO", Tema.F_H2, new Color(255, 214, 70)));
+        lblFazendeiro.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        lblFazendeiro.setForeground(Tema.TEXT);
+        l1.add(lblFazendeiro);
+        esq.add(l1);
+        lblFazendeiroSub.setFont(Tema.F_SMALL);
+        lblFazendeiroSub.setForeground(Tema.TEXT3);
+        esq.add(lblFazendeiroSub);
+        c.add(esq, BorderLayout.CENTER);
+
+        JPanel dir = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 6));
+        dir.setOpaque(false);
+        dir.add(Tema.criarLabel("Quem cumpre as ordens:", Tema.F_LABEL, Tema.TEXT2));
+        comboModo.setSelectedIndex(JogoOrdem.TAREFA.equals(PREFS.get("modo", JogoOrdem.AUTOMATICO)) ? 1 : 0);
+        comboModo.addActionListener(e -> PREFS.put("modo", modoEscolhido()));
+        comboModo.setToolTipText("Tarefa: a ordem aparece no simulador com uma seta; você leva o fazendeiro até lá e aperta E.");
+        dir.add(comboModo);
+        c.add(dir, BorderLayout.EAST);
+        return c;
+    }
+
+    private String modoEscolhido() { return comboModo.getSelectedIndex() == 1 ? JogoOrdem.TAREFA : JogoOrdem.AUTOMATICO; }
 
     private JComponent cartaoCeleiro() {
         Tema.Cartao c = new Tema.Cartao(OURO);
@@ -234,6 +274,18 @@ public class JogoScreen extends JPanel {
             : "●  simulador fechado — as ordens esperam até ele abrir");
         lblSimulador.setForeground(e.aoVivo() ? Tema.GREEN3 : Tema.AMBER);
 
+        // Fazendeiro
+        if (Double.isNaN(e.jogadorX)) {
+            lblFazendeiro.setText("ainda não entrou no mundo");
+            lblFazendeiroSub.setText("abra o simulador e ande com WASD ou as setas");
+        } else {
+            String lugar = e.jogadorLugar == null || e.jogadorLugar.isBlank() ? "Estrada" : e.jogadorLugar;
+            lblFazendeiro.setText(("Estrada".equals(lugar) ? "na estrada" : "em " + lugar));
+            long tarefas = d.ordens().stream().filter(o -> JogoOrdem.EM_ANDAMENTO.equals(o.getStatus())).count();
+            lblFazendeiroSub.setText((e.aoVivo() ? "agora · aparece no mapa do Dashboard" : "última posição, " + haQuanto(e.atualizadoEm))
+                + (tarefas > 0 ? "  ·  " + tarefas + " tarefa" + (tarefas > 1 ? "s" : "") + " em andamento" : ""));
+        }
+
         // Fazendas (os cartões nascem uma vez; depois só se atualizam)
         Set<Integer> ids = new HashSet<>();
         for (Fazenda f : d.fazendas()) {
@@ -287,6 +339,7 @@ public class JogoScreen extends JPanel {
                 o.getUsuario() != null ? o.getUsuario() : "",
                 o.getStatus(),
                 o.getResultado() != null ? o.getResultado()
+                    : JogoOrdem.EM_ANDAMENTO.equals(o.getStatus()) ? "o fazendeiro vai até lá fazer"
                     : JogoOrdem.PENDENTE.equals(o.getStatus()) ? (e.aoVivo() ? "a caminho…" : "esperando o simulador abrir") : ""
             });
         }
@@ -329,14 +382,16 @@ public class JogoScreen extends JPanel {
         String usuario = backend.authService.getUsuarioLogado();
         Integer fid = f != null ? f.getId() : null;
         String fnome = f != null ? f.getNome() : null;
-        Fundo.carregar(() -> backend.jogoService.enviar(fid, fnome, tipo, parametro, usuario), o -> {
+        String modo = modoEscolhido();
+        Fundo.carregar(() -> backend.jogoService.enviar(fid, fnome, tipo, parametro, usuario, modo), o -> {
             if (o == null) {
                 JOptionPane.showMessageDialog(this, "Não foi possível enviar a ordem (sem conexão com o banco?).",
                     "Jogo", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             LogAtividades.registrar(usuario, "Ordem para o jogo: " + o.descricao() + (fnome != null ? " — " + fnome : ""));
-            mainFrame.mostrarAviso("ORDEM ENVIADA", o.descricao() + (fnome != null ? " · " + fnome : "")
+            mainFrame.mostrarAviso(o.isTarefa() ? "TAREFA ENVIADA" : "ORDEM ENVIADA", o.descricao() + (fnome != null ? " · " + fnome : "")
+                + (o.isTarefa() ? "  — o fazendeiro vê a seta no simulador" : "")
                 + (estado.aoVivo() ? "" : "  (o simulador está fechado: ela espera ele abrir)"), Tema.CYAN);
             atualizarDados();
         });
@@ -349,8 +404,8 @@ public class JogoScreen extends JPanel {
             return;
         }
         JogoOrdem o = ordens.get(r);
-        if (!JogoOrdem.PENDENTE.equals(o.getStatus())) {
-            JOptionPane.showMessageDialog(this, "Só dá para cancelar ordens que ainda estão pendentes.", "Jogo", JOptionPane.INFORMATION_MESSAGE);
+        if (!JogoOrdem.PENDENTE.equals(o.getStatus()) && !JogoOrdem.EM_ANDAMENTO.equals(o.getStatus())) {
+            JOptionPane.showMessageDialog(this, "Só dá para cancelar ordens pendentes ou em andamento.", "Jogo", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         Fundo.carregar(() -> backend.jogoService.cancelar(o.getId()), ok -> {

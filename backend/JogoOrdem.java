@@ -14,7 +14,9 @@ public class JogoOrdem {
 
     public static final String REGAR = "REGAR", COLHER = "COLHER", PLANTAR = "PLANTAR", LEITE = "LEITE",
         COCHO = "COCHO", RESGATAR = "RESGATAR", VENDER_CELEIRO = "VENDER_CELEIRO";
-    public static final String PENDENTE = "Pendente", FEITA = "Feita", FALHOU = "Falhou", CANCELADA = "Cancelada";
+    public static final String PENDENTE = "Pendente", EM_ANDAMENTO = "Em andamento", FEITA = "Feita", FALHOU = "Falhou", CANCELADA = "Cancelada";
+    /** Quem cumpre: o peão na hora (AUTOMATICO, padrão) ou o fazendeiro do jogo, andando até o lugar (TAREFA). */
+    public static final String AUTOMATICO = "AUTOMATICO", TAREFA = "TAREFA";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,6 +42,9 @@ public class JogoOrdem {
 
     @Column(name = "usuario")
     private String usuario;
+
+    @Column(name = "modo")
+    private String modo;
 
     @Column(name = "criado_em")
     private LocalDateTime criadoEm;
@@ -87,6 +92,9 @@ public class JogoOrdem {
     public void setStatus(String v) { this.status = v; }
     public String getResultado() { return resultado; }
     public void setResultado(String v) { this.resultado = v; }
+    public String getModo() { return modo; }
+    public void setModo(String v) { this.modo = v; }
+    public boolean isTarefa() { return TAREFA.equals(modo); }
     public String getUsuario() { return usuario; }
     public void setUsuario(String v) { this.usuario = v; }
     public LocalDateTime getCriadoEm() { return criadoEm; }
