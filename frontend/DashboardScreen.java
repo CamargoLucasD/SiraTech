@@ -117,6 +117,13 @@ public class DashboardScreen extends JPanel {
                 animal -> animal.ifPresent(an -> new DetalhesAnimalDialog(
                         SwingUtilities.getWindowAncestor(DashboardScreen.this), an, backend))));
 
+        // Clique numa fazenda na visão do mundo → ela vira a fazenda ativa (igual à tela de escolha)
+        mapaPanel.setOnTrocarFazenda(f -> {
+            backend.authService.setFazendaAtiva(f);
+            LogAtividades.registrar(backend.authService.getUsuarioLogado(), "Selecionou fazenda pelo mapa: " + f.getNome());
+            mainFrame.onFazendaTrocada();
+        });
+
         // ── Ativa modo ao vivo se houver fazenda ativa ───────────────────────
         Fazenda fazendaAtiva = backend.getFazendaAtiva();
         if (fazendaAtiva == null) {

@@ -15,10 +15,14 @@ public class GeofenceService {
     }
 
     public String verificarStatus(Localizacao loc, Fazenda fazenda) {
-        double distancia = calcularDistanciaMetros(
-                loc.getLatitude(), loc.getLongitude(),
-                fazenda.getLatitudeCentro(), fazenda.getLongitudeCentro());
-        double raio      = fazenda.getRaioMetros();
+        // A cerca da fazenda (no jogo e no mapa do sistema) é um quadrado: vai "raio" metros
+        // para cada lado a partir do centro. Antes era um círculo, e a vaca no canto do pasto
+        // (ainda dentro da cerca) virava "Fora" e gerava alerta falso.
+        double cos = Math.cos(Math.toRadians(fazenda.getLatitudeCentro()));
+        double dx = (loc.getLongitude() - fazenda.getLongitudeCentro()) * 111320.0 * cos;
+        double dy = (loc.getLatitude() - fazenda.getLatitudeCentro()) * 111320.0;
+        double distancia = Math.max(Math.abs(dx), Math.abs(dy));
+        double raio      = fazenda.getRaioMetros() > 0 ? fazenda.getRaioMetros() : 500.0;
         double tolerancia = fazenda.getToleranciaMetros();
 
         if (distancia <= raio - tolerancia) return "Dentro";

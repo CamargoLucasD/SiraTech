@@ -1,7 +1,6 @@
 package jogo;
 // Copiado do SIRATECH-SIMULADOR (mesmo desenho da fazenda no jogo e no sistema).
 
-
 import java.awt.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
@@ -24,8 +23,9 @@ import java.util.Random;
  */
 public final class CenarioArtista {
 
-    public static final int W = 1600;
-    public static final int H = 1200;
+    /** Tamanho do cenário de UMA fazenda (um lote do mundo). */
+    public static final int W = backend.Mundo.LOTE_W;
+    public static final int H = backend.Mundo.LOTE_H;
 
     private CenarioArtista() {}
 
@@ -117,7 +117,7 @@ public final class CenarioArtista {
         return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
     }
 
-    private static double fbm(double x, double y, int s) {
+    static double fbm(double x, double y, int s) {
         double v = 0, amp = 0.5, f = 1;
         for (int o = 0; o < 4; o++) { v += ruido(x * f, y * f, s + o * 17) * amp; f *= 2; amp *= 0.5; }
         return v / 0.9375;
@@ -131,7 +131,7 @@ public final class CenarioArtista {
             (int) (a.getBlue() + (b.getBlue() - a.getBlue()) * f));
     }
 
-    private static Color alfa(Color c, int a) {
+    static Color alfa(Color c, int a) {
         return new Color(c.getRed(), c.getGreen(), c.getBlue(), Math.max(0, Math.min(255, a)));
     }
 
@@ -155,7 +155,10 @@ public final class CenarioArtista {
     private static final Color MADEIRA_E  = new Color(86, 56, 28);
 
     /** Desenha todo o chão fixo do mapa (as árvores ficam de fora, pois se mexem). */
-    public static void desenharChao(Graphics2D g, int escala) {
+    public static void desenharChao(Graphics2D g, int escala) { desenharChao(g, escala, true); }
+
+    /** @param vinheta escurecer as bordas (desligado no mundo, onde a fazenda encosta na estrada). */
+    public static void desenharChao(Graphics2D g, int escala, boolean vinheta) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
@@ -181,11 +184,11 @@ public final class CenarioArtista {
         desenharArbustos(g);
         desenharFlores(g);
         desenharLimiteArea(g);
-        desenharVinheta(g);
+        if (vinheta) desenharVinheta(g);
     }
 
     /** Gramado com manchas suaves (claras, escuras e mais secas). Devolve o campo de cor. */
-    private static float[][] desenharGrama(Graphics2D g, int escala) {
+    static float[][] desenharGrama(Graphics2D g, int escala) {
         int lw = W / 8 + 2, lh = H / 8 + 2;
         BufferedImage baixa = new BufferedImage(lw, lh, BufferedImage.TYPE_INT_RGB);
         float[][] campo = new float[lh][lw];
@@ -577,7 +580,7 @@ public final class CenarioArtista {
         cerca(g, x + w + 4, y + 82, x + w + 4, y + h + 4);
     }
 
-    private static void desenharFardo(Graphics2D g, double cx, double cy, double r) {
+    static void desenharFardo(Graphics2D g, double cx, double cy, double r) {
         g.setColor(new Color(0, 0, 0, 70));
         g.fill(new Ellipse2D.Double(cx - r + 3, cy - r + 4, r * 2, r * 2));
         g.setPaint(new RadialGradientPaint(new Point2D.Double(cx - r * 0.3, cy - r * 0.3), (float) (r * 1.3),
@@ -849,10 +852,17 @@ public final class CenarioArtista {
         final int escala;
         /** Transparência atual da copa (fica meio transparente quando um animal passa embaixo). */
         public double opacidade = 1;
+        BufferedImage troncoImg;
+        double troncoDx, troncoDy;
 
         Arvore(double x, double y, double tamanho, double fase, BufferedImage copa, double raio, int escala) {
             this.x = x; this.y = y; this.tamanho = tamanho; this.fase = fase;
             this.copa = copa; this.raio = raio; this.escala = escala;
+        }
+
+        /** A mesma árvore (mesma copa) em outro lugar — usada para repetir o cenário nos lotes do mundo. */
+        public Arvore em(double nx, double ny) {
+            return new Arvore(nx, ny, tamanho, fase + nx * 0.001, copa, raio, escala);
         }
 
         /** Centro da copa no mapa. */
@@ -875,9 +885,14 @@ public final class CenarioArtista {
     };
 
     public static List<Arvore> criarArvores(int escala) {
+        return criarArvoresEm(POS_ARVORES, 13, escala);
+    }
+
+    /** Árvores nas posições dadas (a semente escolhe tamanhos e cores). */
+    public static List<Arvore> criarArvoresEm(int[][] posicoes, long semente, int escala) {
         List<Arvore> lista = new ArrayList<>();
-        Random r = new Random(13);
-        for (int[] p : POS_ARVORES) {
+        Random r = new Random(semente);
+        for (int[] p : posicoes) {
             double tam = 30 + r.nextInt(22);
             int tipo = r.nextInt(100);
             // A maioria verde; algumas são ipês amarelos ou roxos
@@ -952,6 +967,30 @@ public final class CenarioArtista {
 
     /** Tronco (fica atrás dos animais). */
     public static void desenharTronco(Graphics2D g, Arvore a) {
+        // O tronco não muda: desenha uma vez numa imagem e depois só copia
+        if (a.troncoImg == null) {
+            double w = Math.max(6, a.tamanho * 0.2), alt = a.tamanho * 0.65;
+            int e = a.escala;
+            int iw = (int) Math.ceil((w * 2 + 4) * e), ih = (int) Math.ceil((alt + 10) * e);
+            BufferedImage img = new BufferedImage(iw, ih, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D gi = img.createGraphics();
+            gi.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            gi.scale(e, e);
+            gi.translate(-(a.x - w - 2), -(a.y - alt - 2));
+            desenharTroncoVetor(gi, a);
+            gi.dispose();
+            a.troncoImg = img;
+            a.troncoDx = -(w + 2);
+            a.troncoDy = -(alt + 2);
+        }
+        Graphics2D gc = (Graphics2D) g.create();
+        gc.translate(a.x + a.troncoDx, a.y + a.troncoDy);
+        gc.scale(1.0 / a.escala, 1.0 / a.escala);
+        gc.drawImage(a.troncoImg, 0, 0, null);
+        gc.dispose();
+    }
+
+    private static void desenharTroncoVetor(Graphics2D g, Arvore a) {
         double w = Math.max(6, a.tamanho * 0.2), alt = a.tamanho * 0.65;
         g.setColor(new Color(0, 0, 0, 50));
         g.fill(new Ellipse2D.Double(a.x - w * 0.9, a.y - 3, w * 1.8, 7));

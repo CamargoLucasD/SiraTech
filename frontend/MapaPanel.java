@@ -74,6 +74,7 @@ public class MapaPanel extends JPanel {
 
     /** Construtor principal — recebe lista de animais da fazenda ativa. */
     public MapaPanel(Backend backend, List<Animal> animais) {
+        this.backendRef = backend;
         setBackground(Tema.BG3);
         setPreferredSize(new Dimension(400, 270));
         setOpaque(false);
@@ -86,6 +87,8 @@ public class MapaPanel extends JPanel {
         addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
+                if (botaoMundo.contains(e.getPoint())) { alternarVisaoMundo(); return; }
+                if (visaoMundo) { cliqueNoMundo(e.getX(), e.getY()); return; }
                 String nome = vacaEm(e.getX(), e.getY());
                 if (nome != null && onFichaAnimal != null) {
                     Integer id = idPorNome.get(nome.split(" #")[0]);
@@ -98,6 +101,17 @@ public class MapaPanel extends JPanel {
         addMouseMotionListener(new MouseMotionAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
+                if (botaoMundo.contains(e.getPoint()) || visaoMundo) {
+                    sobMouse = null;
+                    Mundo.Lote l = visaoMundo ? loteNaTela(e.getX(), e.getY()) : null;
+                    boolean mao = botaoMundo.contains(e.getPoint()) || (l != null && l.tipo == Mundo.Tipo.FAZENDA);
+                    setCursor(Cursor.getPredefinedCursor(mao ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+                    setToolTipText(botaoMundo.contains(e.getPoint()) ? (visaoMundo ? "Voltar para a fazenda" : "Ver todas as fazendas no mapa")
+                        : l == null ? null : l.tipo == Mundo.Tipo.FAZENDA ? "Clique para entrar na " + l.nome()
+                        : l.tipo == Mundo.Tipo.CIDADE ? "Vila: mercado, loja, veterinário e cooperativa" : "Terreno à venda");
+                    if (loteSobMouse != l) { loteSobMouse = l; repaint(); }
+                    return;
+                }
                 String nome = vacaEm(e.getX(), e.getY());
                 if (!java.util.Objects.equals(nome, sobMouse)) {
                     sobMouse = nome;
@@ -108,6 +122,7 @@ public class MapaPanel extends JPanel {
         });
         setToolTipText("Clique para mostrar/ocultar nomes");
         prepararCenario();
+        carregarMundo();
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -215,6 +230,25 @@ public class MapaPanel extends JPanel {
 
         try {
             List<Localizacao> recentes = rastreamentoService.buscarUltimasPosicoes(200);
+
+            // Todas as fazendas (para a visão do mundo): último ponto de cada animal, já no lote dele
+            Mundo m = mundo;
+            Map<Integer, Localizacao> todos = new HashMap<>();
+            for (Localizacao loc : recentes) {
+                if (loc.getAnimal() != null && loc.getAnimal().getFazendaId() != null) todos.putIfAbsent(loc.getAnimal().getId(), loc);
+            }
+            List<double[]> novosPontos = new ArrayList<>();
+            List<String> novosNomes = new ArrayList<>();
+            for (Localizacao loc : todos.values()) {
+                Mundo.Lote l = m.loteDaFazenda(loc.getAnimal().getFazendaId());
+                if (l == null) continue;
+                double[] p = l.doGps(loc.getLatitude(), loc.getLongitude());
+                p[0] = Math.max(l.x0 + 10, Math.min(l.x0 + Mundo.LOTE_W - 10, p[0]));
+                p[1] = Math.max(l.y0 + 10, Math.min(l.y0 + Mundo.LOTE_H - 10, p[1]));
+                novosPontos.add(new double[]{p[0], p[1], "Fora".equals(loc.getStatus()) ? 1 : 0, l.indice});
+                novosNomes.add(loc.getAnimal().getNome() != null ? loc.getAnimal().getNome() : "Animal");
+            }
+            SwingUtilities.invokeLater(() -> { pontosMundo = novosPontos; nomesMundo = novosNomes; });
 
             Map<Integer, Localizacao> porAnimal = new HashMap<>();
             for (Localizacao loc : recentes) {
@@ -450,7 +484,9 @@ public class MapaPanel extends JPanel {
             }
             SwingUtilities.invokeLater(() -> {
                 // Cada mapa tem suas árvores (a transparência da copa é de cada um)
-                arvores = jogo.CenarioArtista.criarArvores(1);
+                arvoresBase = jogo.CenarioArtista.criarArvores(1);
+                arvores = arvoresBase;
+                arvoresEspelhadas = false;
                 efeitos.prepararDoMapa(chaoMundo, 1);
                 efeitosProntos = true;
                 chaoTelaEscala = -1;
@@ -471,6 +507,12 @@ public class MapaPanel extends JPanel {
 
     private void atualizarCenario(double dt) {
         if (!efeitosProntos) return;
+        boolean esp = espelho();
+        if (esp != arvoresEspelhadas) {
+            // Fazenda com o cenário virado (igual no simulador): as árvores trocam de lado
+            arvoresEspelhadas = esp;
+            arvores = esp ? arvoresBase.stream().map(a -> a.em(MUNDO_W - a.x, a.y)).toList() : arvoresBase;
+        }
         efeitos.setHora(horaReal());
         List<jogo.EfeitosMapa.Bicho> bichos = new ArrayList<>();
         for (VacaNoMapa v : vacas.values()) {
@@ -478,7 +520,8 @@ public class MapaPanel extends JPanel {
                     : v.andando ? "ANDANDO"
                     : v.pose == VacaArtista.Pose.COMENDO ? "COMENDO"
                     : v.pose == VacaArtista.Pose.DESCANSANDO ? "DESCANSANDO" : "PARADA";
-            bichos.add(new jogo.EfeitosMapa.Bicho(v.x * MUNDO_W, v.y * MUNDO_H, v.andando ? 1.2 : 0, estado));
+            double bx = v.x * MUNDO_W;
+            bichos.add(new jogo.EfeitosMapa.Bicho(esp ? MUNDO_W - bx : bx, v.y * MUNDO_H, v.andando ? 1.2 : 0, estado));
         }
         efeitos.atualizar(dt, bichos);
         vida.atualizar(dt, efeitos.hora(), new Rectangle(0, 0, (int) MUNDO_W, (int) MUNDO_H));
@@ -557,6 +600,16 @@ public class MapaPanel extends JPanel {
         Shape clip0 = g2.getClip();
         g2.clip(new java.awt.geom.RoundRectangle2D.Double(0, 0, w, h, 14, 14));
 
+        if (visaoMundo) {
+            desenharMundo(g2, w, h);
+            g2.setClip(clip0);
+            desenharBotaoMundo(g2);
+            desenharNotificacoes(g2, w, h);
+            g2.dispose();
+            return;
+        }
+        boolean esp = espelho();
+
         java.awt.image.BufferedImage chao = chaoNaTela(s);
         if (chao == null || !efeitosProntos) {
             g2.setPaint(new GradientPaint(0, 0, new Color(70, 134, 56), 0, h, new Color(44, 96, 40)));
@@ -571,15 +624,24 @@ public class MapaPanel extends JPanel {
             g2.dispose();
             return;
         }
-        g2.drawImage(chao, (int) Math.round(tx), (int) Math.round(ty), null);
+        if (esp) g2.drawImage(chao, (int) Math.round(tx) + chao.getWidth(), (int) Math.round(ty), -chao.getWidth(), chao.getHeight(), null);
+        else g2.drawImage(chao, (int) Math.round(tx), (int) Math.round(ty), null);
 
         // ── Mundo (mesmas coordenadas do simulador) ───────────────────────────
         Graphics2D gm = (Graphics2D) g2.create();
         gm.translate(tx, ty);
         gm.scale(s, s);
         Rectangle vis = new Rectangle((int) (-tx / s) - 60, (int) (-ty / s) - 60, (int) (w / s) + 120, (int) (h / s) + 120);
-        vida.desenharChaoMolhado(gm, vis);
-        efeitos.desenharChao(gm, vis);
+        // Camadas do cenário (viradas junto com o chão quando a fazenda é espelhada); as vacas não viram
+        Graphics2D gl = (Graphics2D) gm.create();
+        Rectangle visL = vis;
+        if (esp) {
+            gl.translate(MUNDO_W, 0);
+            gl.scale(-1, 1);
+            visL = new Rectangle((int) (MUNDO_W - vis.x - vis.width), vis.y, vis.width, vis.height);
+        }
+        vida.desenharChaoMolhado(gl, visL);
+        efeitos.desenharChao(gl, visL);
 
         double[] sol = efeitos.sol();
         for (jogo.CenarioArtista.Arvore a : arvores) jogo.CenarioArtista.desenharSombraArvore(gm, a, sol[0], sol[1], sol[2]);
@@ -644,10 +706,11 @@ public class MapaPanel extends JPanel {
         for (jogo.CenarioArtista.Arvore a : arvores) jogo.CenarioArtista.desenharCopa(gm, a, tempoAnim, vento);
 
         // Vida: partículas, borboletas, pássaros, nuvens e neblina da manhã
-        efeitos.desenharParticulas(gm, vis);
-        vida.desenharAr(gm, vis);
-        efeitos.desenharNuvens(gm, vis);
-        vida.desenharRespingosENeblina(gm, vis, efeitos.hora());
+        efeitos.desenharParticulas(gl, visL);
+        vida.desenharAr(gl, visL);
+        efeitos.desenharNuvens(gl, visL);
+        vida.desenharRespingosENeblina(gl, visL, efeitos.hora());
+        gl.dispose();
         gm.dispose();
 
         // Noite: escurece e acende a luz do brinco de cada vaca
@@ -778,8 +841,310 @@ public class MapaPanel extends JPanel {
         g2.setColor(Tema.TEXT2);
         g2.drawString(dica, w - tw - 17, h - 16);
 
+        desenharBotaoMundo(g2);
         desenharNotificacoes(g2, w, h);
         g2.dispose();
+    }
+
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // MUNDO — todas as fazendas no mesmo mapa (o mesmo do simulador)
+    // ══════════════════════════════════════════════════════════════════════════
+
+    private final Backend backendRef;
+    private volatile Mundo mundo = Mundo.atual();
+    private boolean visaoMundo = false;
+    private Consumer<Fazenda> onTrocarFazenda;
+    private final Rectangle botaoMundo = new Rectangle();
+    private Mundo.Lote loteSobMouse;
+    /** Animais de todas as fazendas: x, y (mundo), fora (0/1), índice do lote. */
+    private List<double[]> pontosMundo = new ArrayList<>();
+    private List<String> nomesMundo = new ArrayList<>();
+    private List<jogo.CenarioArtista.Arvore> arvoresBase = List.of();
+    private boolean arvoresEspelhadas = false;
+
+    /** Imagens dos lotes para a visão do mundo (feitas uma vez, divididas entre os mapas). */
+    private static volatile java.awt.image.BufferedImage loteFazenda, loteVila, loteLivre;
+    private static final Object TRAVA_MUNDO = new Object();
+    private static volatile boolean preparandoMundo = false;
+    private java.awt.image.BufferedImage mundoTela;
+    private Object mundoTelaChave;
+
+    /** Chamado quando o usuário clica numa fazenda do mundo (deve trocar a fazenda ativa). */
+    public void setOnTrocarFazenda(Consumer<Fazenda> cb) { this.onTrocarFazenda = cb; }
+    public boolean isVisaoMundo() { return visaoMundo; }
+
+    public void setVisaoMundo(boolean sim) {
+        visaoMundo = sim;
+        if (sim) { carregarMundo(); prepararImagensMundo(); }
+        loteSobMouse = null;
+        setToolTipText(null);
+        repaint();
+    }
+
+    private void alternarVisaoMundo() { setVisaoMundo(!visaoMundo); }
+
+    /** Monta a planta do mundo com as fazendas do banco (por trás, sem travar). */
+    private void carregarMundo() {
+        if (backendRef == null) return;
+        Fundo.carregar(() -> Mundo.montar(backendRef.fazendaService.listarTodas()), m -> {
+            mundo = m;
+            Mundo.usar(m);
+            mundoTela = null;
+            repaint();
+        });
+    }
+
+    /** A fazenda ativa está com o cenário virado no mundo? (o simulador desenha igual) */
+    private boolean espelho() {
+        if (fazendaAtiva == null) return false;
+        Mundo.Lote l = mundo.loteDaFazenda(fazendaAtiva.getId());
+        return l != null && l.espelhoX;
+    }
+
+    private void prepararImagensMundo() {
+        if (loteFazenda != null || preparandoMundo) return;
+        preparandoMundo = true;
+        Fundo.executar(() -> {
+            try {
+                synchronized (TRAVA_MUNDO) {
+                    if (loteFazenda == null) {
+                        int W = Mundo.LOTE_W, H = Mundo.LOTE_H;
+                        java.awt.image.BufferedImage f = new java.awt.image.BufferedImage(W, H, java.awt.image.BufferedImage.TYPE_INT_RGB);
+                        Graphics2D g = f.createGraphics();
+                        jogo.CenarioArtista.desenharChao(g, 1, false);
+                        g.dispose();
+                        java.awt.image.BufferedImage v = new java.awt.image.BufferedImage(W, H, java.awt.image.BufferedImage.TYPE_INT_RGB);
+                        g = v.createGraphics();
+                        jogo.MundoArtista.desenharVila(g, 1);
+                        g.dispose();
+                        java.awt.image.BufferedImage l = new java.awt.image.BufferedImage(W, H, java.awt.image.BufferedImage.TYPE_INT_RGB);
+                        g = l.createGraphics();
+                        jogo.MundoArtista.desenharTerrenoLivre(g, 1);
+                        g.dispose();
+                        loteVila = reduzir(v, W / 4, H / 4);
+                        loteLivre = reduzir(l, W / 4, H / 4);
+                        loteFazenda = reduzir(f, W / 4, H / 4);
+                    }
+                }
+            } finally {
+                preparandoMundo = false;
+                SwingUtilities.invokeLater(this::repaint);
+            }
+        });
+    }
+
+    private static java.awt.image.BufferedImage reduzir(java.awt.image.BufferedImage src, int w, int h) {
+        java.awt.image.BufferedImage atual = src;
+        while (atual.getWidth() != w || atual.getHeight() != h) {
+            int nw = Math.max(w, atual.getWidth() / 2), nh = Math.max(h, atual.getHeight() / 2);
+            java.awt.image.BufferedImage prox = new java.awt.image.BufferedImage(nw, nh, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = prox.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(atual, 0, 0, nw, nh, null);
+            g.dispose();
+            atual = prox;
+        }
+        return atual;
+    }
+
+    // Enquadramento do mundo inteiro (cabe no painel, centralizado)
+    private double escalaMundoTodo() { return Math.min(getWidth() / (double) mundo.largura(), getHeight() / (double) mundo.altura()); }
+    private double mundoX() { return (getWidth() - mundo.largura() * escalaMundoTodo()) / 2; }
+    private double mundoY() { return (getHeight() - mundo.altura() * escalaMundoTodo()) / 2; }
+
+    private Mundo.Lote loteNaTela(int mx, int my) {
+        double s = escalaMundoTodo();
+        return mundo.loteEm((mx - mundoX()) / s, (my - mundoY()) / s);
+    }
+
+    private void cliqueNoMundo(int mx, int my) {
+        Mundo.Lote l = loteNaTela(mx, my);
+        if (l == null || l.tipo != Mundo.Tipo.FAZENDA) return;
+        boolean jaAtiva = fazendaAtiva != null && fazendaAtiva.getId() == l.fazenda.getId();
+        setVisaoMundo(false);
+        if (!jaAtiva && onTrocarFazenda != null) onTrocarFazenda.accept(l.fazenda);
+    }
+
+    /** Estradas + lotes já no tamanho do painel (refeito só quando muda o tamanho ou o mundo). */
+    private java.awt.image.BufferedImage mundoNaTela(int w, int h) {
+        if (loteFazenda == null) { prepararImagensMundo(); return null; }
+        Mundo m = mundo;
+        Object chave = List.of(w, h, System.identityHashCode(m));
+        if (mundoTela != null && chave.equals(mundoTelaChave)) return mundoTela;
+        double s = escalaMundoTodo();
+        int iw = Math.max(1, (int) Math.round(m.largura() * s)), ih = Math.max(1, (int) Math.round(m.altura() * s));
+        java.awt.image.BufferedImage img = getGraphicsConfiguration() != null
+                ? getGraphicsConfiguration().createCompatibleImage(iw, ih)
+                : new java.awt.image.BufferedImage(iw, ih, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.scale(s, s);
+        jogo.MundoArtista.desenharFundo(g, m, new Rectangle(0, 0, m.largura(), m.altura()));
+        List<jogo.CenarioArtista.Arvore> arvF = arvoresBase;
+        for (Mundo.Lote l : m.lotes()) {
+            java.awt.image.BufferedImage li = l.tipo == Mundo.Tipo.FAZENDA ? loteFazenda : l.tipo == Mundo.Tipo.CIDADE ? loteVila : loteLivre;
+            Graphics2D gl = (Graphics2D) g.create();
+            gl.translate(l.x0, l.y0);
+            if (l.espelhoX) { gl.translate(Mundo.LOTE_W, 0); gl.scale(-1, 1); }
+            gl.drawImage(li, 0, 0, Mundo.LOTE_W, Mundo.LOTE_H, null);
+            gl.dispose();
+            jogo.MundoArtista.desenharBordaLote(g, l);
+            // Árvores vistas de cima (bolinhas de copa)
+            if (l.tipo == Mundo.Tipo.FAZENDA) {
+                for (jogo.CenarioArtista.Arvore a : arvF) copinha(g, l.mx(a.copaX()), l.my(a.copaY()), a.raio());
+            } else if (l.tipo == Mundo.Tipo.CIDADE) {
+                for (int[] p : jogo.MundoArtista.ARVORES_VILA) copinha(g, l.mx(p[0]), l.my(p[1] - 40), 30);
+            }
+        }
+        g.dispose();
+        mundoTela = img;
+        mundoTelaChave = chave;
+        return img;
+    }
+
+    private static void copinha(Graphics2D g, double x, double y, double r) {
+        g.setColor(new Color(0, 0, 0, 60));
+        g.fill(new java.awt.geom.Ellipse2D.Double(x - r + 6, y - r + 8, r * 2, r * 2));
+        g.setColor(new Color(36, 92, 38));
+        g.fill(new java.awt.geom.Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
+        g.setColor(new Color(92, 160, 70));
+        g.fill(new java.awt.geom.Ellipse2D.Double(x - r * 0.7, y - r * 0.8, r * 1.2, r * 1.2));
+    }
+
+    /** Visão do mundo: todas as fazendas, a Vila, as estradas e os animais de cada fazenda. */
+    private void desenharMundo(Graphics2D g, int w, int h) {
+        g.setColor(new Color(22, 44, 24));
+        g.fillRect(0, 0, w, h);
+        java.awt.image.BufferedImage img = mundoNaTela(w, h);
+        if (img == null) {
+            g.setColor(new Color(0, 0, 0, 150));
+            g.fillRoundRect(w / 2 - 110, h / 2 - 16, 220, 32, 12, 12);
+            g.setColor(Tema.GREENL);
+            g.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            String t = "Preparando o mundo" + ".".repeat(1 + (int) (tempoAnim * 2.5) % 3);
+            g.drawString(t, w / 2 - 70, h / 2 + 5);
+            return;
+        }
+        double s = escalaMundoTodo(), ox = mundoX(), oy = mundoY();
+        g.drawImage(img, (int) Math.round(ox), (int) Math.round(oy), null);
+        Mundo m = mundo;
+        Mundo.Lote ativo = fazendaAtiva != null ? m.loteDaFazenda(fazendaAtiva.getId()) : null;
+
+        // Lote embaixo do mouse e fazenda ativa
+        if (loteSobMouse != null && loteSobMouse.tipo == Mundo.Tipo.FAZENDA && loteSobMouse != ativo) {
+            g.setColor(new Color(255, 255, 255, 40));
+            g.fill(new java.awt.geom.RoundRectangle2D.Double(ox + loteSobMouse.x0 * s, oy + loteSobMouse.y0 * s,
+                    Mundo.LOTE_W * s, Mundo.LOTE_H * s, 10, 10));
+        }
+        if (ativo != null) {
+            double p = 0.5 + 0.5 * Math.sin(tempoAnim * 3);
+            g.setStroke(new BasicStroke(2.5f));
+            g.setColor(new Color(255, 214, 70, (int) (150 + 100 * p)));
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(ox + ativo.x0 * s - 3, oy + ativo.y0 * s - 3,
+                    Mundo.LOTE_W * s + 6, Mundo.LOTE_H * s + 6, 12, 12));
+            g.setStroke(new BasicStroke(1f));
+        }
+
+        // Animais de todas as fazendas (pontinhos; os de fora piscam em vermelho)
+        int[][] cont = new int[m.lotes().size()][2];
+        for (double[] p : pontosMundo) {
+            double x = ox + p[0] * s, y = oy + p[1] * s;
+            boolean fora = p[2] > 0;
+            int li = (int) p[3];
+            if (li >= 0 && li < cont.length) { cont[li][0]++; if (fora) cont[li][1]++; }
+            if (fora) {
+                double f = (tempoAnim * 0.9) % 1.0, rr = 4 + f * 10;
+                g.setColor(new Color(255, 60, 60, (int) (200 * (1 - f))));
+                g.draw(new java.awt.geom.Ellipse2D.Double(x - rr, y - rr, rr * 2, rr * 2));
+            }
+            g.setColor(new Color(0, 0, 0, 120));
+            g.fill(new java.awt.geom.Ellipse2D.Double(x - 4, y - 3, 9, 9));
+            g.setColor(fora ? new Color(255, 90, 90) : Color.WHITE);
+            g.fill(new java.awt.geom.Ellipse2D.Double(x - 3.5, y - 3.5, 7, 7));
+        }
+
+        // Nome de cada lote com o resumo
+        for (Mundo.Lote l : m.lotes()) {
+            double cx = ox + l.centroX() * s, cy = oy + (l.y0 + 160) * s;
+            String nome = l.nome();
+            String sub = switch (l.tipo) {
+                case FAZENDA -> cont[l.indice][0] + (cont[l.indice][0] == 1 ? " animal" : " animais")
+                        + (cont[l.indice][1] > 0 ? "  ·  " + cont[l.indice][1] + " fora!" : "");
+                case CIDADE -> "mercado · loja · veterinário";
+                case LIVRE -> "à venda";
+            };
+            boolean eAtivo = l == ativo;
+            Font f1 = new Font("Segoe UI", Font.BOLD, 12), f2 = new Font("Segoe UI", Font.PLAIN, 10);
+            FontMetrics m1 = g.getFontMetrics(f1), m2 = g.getFontMetrics(f2);
+            int bw = Math.max(m1.stringWidth(nome), m2.stringWidth(sub)) + 20, bh = 34;
+            int bx = (int) cx - bw / 2, by = (int) cy;
+            Color borda = eAtivo ? new Color(255, 214, 70) : l.tipo == Mundo.Tipo.CIDADE ? new Color(240, 150, 110)
+                    : l.tipo == Mundo.Tipo.LIVRE ? new Color(200, 200, 200) : new Color(120, 230, 150);
+            g.setColor(new Color(10, 14, 12, 205));
+            g.fillRoundRect(bx, by, bw, bh, 12, 12);
+            g.setColor(borda);
+            g.setStroke(new BasicStroke(eAtivo ? 2f : 1f));
+            g.drawRoundRect(bx, by, bw, bh, 12, 12);
+            g.setStroke(new BasicStroke(1f));
+            g.setFont(f1);
+            g.setColor(Color.WHITE);
+            g.drawString(nome, (int) cx - m1.stringWidth(nome) / 2, by + 15);
+            g.setFont(f2);
+            g.setColor(l.tipo == Mundo.Tipo.FAZENDA && cont[l.indice][1] > 0 ? new Color(255, 130, 120) : Tema.TEXT2);
+            g.drawString(sub, (int) cx - m2.stringWidth(sub) / 2, by + 28);
+        }
+
+        // Dica embaixo
+        g.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        String dica = "clique numa fazenda para entrar nela";
+        int tw = g.getFontMetrics().stringWidth(dica);
+        g.setColor(new Color(0, 0, 0, 150));
+        g.fillRoundRect(w - tw - 24, h - 30, tw + 14, 20, 10, 10);
+        g.setColor(Tema.TEXT2);
+        g.drawString(dica, w - tw - 17, h - 16);
+
+        // Selo "AO VIVO"
+        if (modoAoVivo) {
+            double p = 0.5 + 0.5 * Math.sin(tempoAnim * 4);
+            int bw = 84, bh = 26, bx = w - bw - 10, by = 10;
+            g.setColor(new Color(110, 15, 15, 210));
+            g.fillRoundRect(bx, by, bw, bh, 13, 13);
+            g.setColor(new Color(255, 80, 80, (int) (120 + 120 * p)));
+            g.drawRoundRect(bx, by, bw, bh, 13, 13);
+            g.setColor(new Color(255, 90, 90));
+            g.fillOval(bx + 9, by + 9, 8, 8);
+            g.setColor(Color.WHITE);
+            g.drawString("AO VIVO", bx + 26, by + 17);
+        }
+    }
+
+    /** Botão "Ver mundo" / "Voltar à fazenda" (canto de cima, à esquerda). */
+    private void desenharBotaoMundo(Graphics2D g) {
+        String t = visaoMundo ? "Voltar à fazenda" : "Ver mundo";
+        g.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        FontMetrics fm = g.getFontMetrics();
+        int bw = fm.stringWidth(t) + 40, bh = 26, bx = 10, by = visaoMundo ? 10 : 42;
+        botaoMundo.setBounds(bx, by, bw, bh);
+        boolean sob = getMousePosition() != null && botaoMundo.contains(getMousePosition());
+        g.setColor(sob ? new Color(30, 60, 36, 230) : new Color(8, 16, 10, 210));
+        g.fillRoundRect(bx, by, bw, bh, 13, 13);
+        g.setColor(new Color(255, 214, 70, sob ? 230 : 150));
+        g.drawRoundRect(bx, by, bw, bh, 13, 13);
+        // Globo (círculo com meridiano e linha do equador)
+        int gx = bx + 11, gy = by + 6;
+        g.setColor(new Color(120, 200, 255));
+        g.fillOval(gx, gy, 14, 14);
+        g.setColor(new Color(80, 190, 110));
+        g.fillOval(gx + 2, gy + 3, 6, 5);
+        g.fillOval(gx + 7, gy + 8, 5, 4);
+        g.setColor(new Color(255, 255, 255, 160));
+        g.drawOval(gx, gy, 14, 14);
+        g.drawOval(gx + 4, gy, 6, 14);
+        g.drawLine(gx, gy + 7, gx + 14, gy + 7);
+        g.setColor(Color.WHITE);
+        g.drawString(t, bx + 31, by + 17);
     }
 
     // ══════════════════════════════════════════════════════════════════════════

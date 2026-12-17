@@ -1,0 +1,180 @@
+package backend;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Mundo — a planta do mapa com várias fazendas.
+ *
+ * O mapa é uma grade de lotes do mesmo tamanho (1600 x 1200, o cenário de uma fazenda),
+ * separados por estradas. Cada fazenda do banco ganha um lote; a cidade fica no lote
+ * mais perto do meio; os lotes que sobram ficam livres (terreno à venda no jogo).
+ *
+ * Copiado do SIRATECH-SIMULADOR — a mesma conta existe lá — as duas precisam dar o mesmo resultado,
+ * para a vaca aparecer no mesmo lugar nos dois.
+ *
+ * Coordenadas: "mundo" = pixels do mapa inteiro; "local" = pixels dentro do lote (0..1600, 0..1200).
+ */
+public final class Mundo {
+
+    public static final int LOTE_W = 1600;
+    public static final int LOTE_H = 1200;
+    /** Largura da faixa de estrada entre os lotes. */
+    public static final int VAO = 320;
+    /** Borda de mato em volta do mundo. */
+    public static final int MARGEM = 240;
+
+    /** Cerca de cada fazenda, em coordenadas locais do lote. */
+    public static final int AREA_X1 = 200, AREA_Y1 = 200, AREA_X2 = 1400, AREA_Y2 = 1000;
+    public static final double CENTRO_X = 800, CENTRO_Y = 600;
+
+    public enum Tipo { FAZENDA, CIDADE, LIVRE }
+
+    /** Um lote do mapa. */
+    public static final class Lote {
+        public final int indice, col, lin;
+        public final double x0, y0;
+        public final Tipo tipo;
+        public final Fazenda fazenda;
+        /** Cenário virado de lado (lago à direita em vez de à esquerda), para as fazendas não ficarem iguais. */
+        public final boolean espelhoX;
+
+        Lote(int indice, int col, int lin, Tipo tipo, Fazenda fazenda, boolean espelhoX) {
+            this.indice = indice; this.col = col; this.lin = lin;
+            this.x0 = MARGEM + col * (double) (LOTE_W + VAO);
+            this.y0 = MARGEM + lin * (double) (LOTE_H + VAO);
+            this.tipo = tipo; this.fazenda = fazenda; this.espelhoX = espelhoX;
+        }
+
+        /** Ponto local do cenário (como desenhado pelo artista) → mundo. */
+        public double mx(double lx) { return x0 + (espelhoX ? LOTE_W - lx : lx); }
+        public double my(double ly) { return y0 + ly; }
+        /** Ponto do mundo → local do cenário. */
+        public double lx(double wx) { double l = wx - x0; return espelhoX ? LOTE_W - l : l; }
+        public double ly(double wy) { return wy - y0; }
+
+        public double centroX() { return x0 + CENTRO_X; }
+        public double centroY() { return y0 + CENTRO_Y; }
+
+        /** Cerca da fazenda em coordenadas do mundo (é simétrica, então o espelho não muda). */
+        public double cercaX1() { return x0 + AREA_X1; }
+        public double cercaX2() { return x0 + AREA_X2; }
+        public double cercaY1() { return y0 + AREA_Y1; }
+        public double cercaY2() { return y0 + AREA_Y2; }
+
+        public boolean dentroDaCerca(double wx, double wy) {
+            return wx >= cercaX1() && wx <= cercaX2() && wy >= cercaY1() && wy <= cercaY2();
+        }
+
+        public boolean contem(double wx, double wy) {
+            return wx >= x0 && wx < x0 + LOTE_W && wy >= y0 && wy < y0 + LOTE_H;
+        }
+
+        public String nome() {
+            return switch (tipo) {
+                case FAZENDA -> fazenda.getNome();
+                case CIDADE -> "Vila";
+                case LIVRE -> "Terreno livre";
+            };
+        }
+
+        // ── GPS ───────────────────────────────────────────────────────────────
+        private double raio() {
+            return fazenda != null && fazenda.getRaioMetros() > 0 ? fazenda.getRaioMetros() : 500.0;
+        }
+        /** Metros por pixel: o raio da fazenda vai do centro até a cerca. */
+        private double mppX() { return raio() / ((AREA_X2 - AREA_X1) / 2.0); }
+        private double mppY() { return raio() / ((AREA_Y2 - AREA_Y1) / 2.0); }
+
+        public double latitude(double wy) {
+            return fazenda.getLatitudeCentro() + (centroY() - wy) * mppY() / 111320.0;
+        }
+        public double longitude(double wx) {
+            double cos = Math.cos(Math.toRadians(fazenda.getLatitudeCentro()));
+            return fazenda.getLongitudeCentro() + (wx - centroX()) * mppX() / (111320.0 * cos);
+        }
+        /** GPS → ponto do mundo {x, y}. */
+        public double[] doGps(double lat, double lon) {
+            double cos = Math.cos(Math.toRadians(fazenda.getLatitudeCentro()));
+            double x = centroX() + (lon - fazenda.getLongitudeCentro()) * 111320.0 * cos / mppX();
+            double y = centroY() - (lat - fazenda.getLatitudeCentro()) * 111320.0 / mppY();
+            return new double[]{x, y};
+        }
+    }
+
+    private final List<Lote> lotes;
+    private final int cols, linhas;
+
+    private Mundo(List<Lote> lotes, int cols, int linhas) {
+        this.lotes = Collections.unmodifiableList(lotes);
+        this.cols = cols; this.linhas = linhas;
+    }
+
+    private static volatile Mundo atual = montar(List.of());
+
+    /** Mundo em uso (o simulador monta ao carregar as fazendas). */
+    public static Mundo atual() { return atual; }
+    public static void usar(Mundo m) { atual = m; }
+
+    /**
+     * Monta a grade. As fazendas são ordenadas pelo id, então a mesma lista
+     * sempre dá o mesmo mapa (no simulador e no sistema).
+     */
+    public static Mundo montar(List<Fazenda> fazendasEntrada) {
+        List<Fazenda> fazendas = new ArrayList<>(fazendasEntrada);
+        fazendas.sort(Comparator.comparingInt(Fazenda::getId));
+        int celulas = fazendas.size() + 1;
+        int cols = (int) Math.ceil(Math.sqrt(celulas));
+        int linhas = (int) Math.ceil(celulas / (double) cols);
+
+        // Cidade: a célula mais perto do meio da grade (empate: a de cima, depois a da esquerda)
+        double mc = (cols - 1) / 2.0, ml = (linhas - 1) / 2.0;
+        int cidade = 0;
+        double melhor = Double.MAX_VALUE;
+        for (int i = 0; i < cols * linhas; i++) {
+            double d = Math.hypot(i % cols - mc, i / cols - ml);
+            if (d < melhor - 1e-9) { melhor = d; cidade = i; }
+        }
+
+        List<Lote> lotes = new ArrayList<>();
+        int f = 0;
+        for (int i = 0; i < cols * linhas; i++) {
+            int c = i % cols, l = i / cols;
+            if (i == cidade) {
+                lotes.add(new Lote(i, c, l, Tipo.CIDADE, null, false));
+            } else if (f < fazendas.size()) {
+                lotes.add(new Lote(i, c, l, Tipo.FAZENDA, fazendas.get(f), f % 2 == 1));
+                f++;
+            } else {
+                lotes.add(new Lote(i, c, l, Tipo.LIVRE, null, false));
+            }
+        }
+        return new Mundo(lotes, cols, linhas);
+    }
+
+    public List<Lote> lotes() { return lotes; }
+    public int colunas() { return cols; }
+    public int linhas() { return linhas; }
+    public int largura() { return 2 * MARGEM + cols * LOTE_W + (cols - 1) * VAO; }
+    public int altura()  { return 2 * MARGEM + linhas * LOTE_H + (linhas - 1) * VAO; }
+
+    public List<Lote> fazendas() {
+        return lotes.stream().filter(l -> l.tipo == Tipo.FAZENDA).toList();
+    }
+
+    public Lote cidade() {
+        return lotes.stream().filter(l -> l.tipo == Tipo.CIDADE).findFirst().orElse(null);
+    }
+
+    public Lote loteDaFazenda(int fazendaId) {
+        for (Lote l : lotes) if (l.tipo == Tipo.FAZENDA && l.fazenda.getId() == fazendaId) return l;
+        return null;
+    }
+
+    public Lote loteEm(double wx, double wy) {
+        for (Lote l : lotes) if (l.contem(wx, wy)) return l;
+        return null;
+    }
+}
