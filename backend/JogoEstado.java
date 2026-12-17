@@ -89,9 +89,14 @@ public class JogoEstado {
             {"JABUTICABA", "Jabuticaba", 9}, {"FLOR", "Flor do campo", 5},
             {"OVO", "Ovo", 9}, {"MEL", "Mel silvestre", 45},
             {"OMELETE", "Omelete", 40}, {"BOLO_MILHO", "Bolo de milho", 70}, {"PAMONHA", "Pamonha", 55},
-            {"SALADA_FRUTAS", "Salada de frutas", 45}, {"PEIXE_ASSADO", "Peixe assado", 75}, {"DOCE_LEITE", "Doce de leite", 120}};
+            {"SALADA_FRUTAS", "Salada de frutas", 45}, {"PEIXE_ASSADO", "Peixe assado", 75}, {"DOCE_LEITE", "Doce de leite", 120},
+            {"TRUFA", "Trufa", 80}, {"LA", "Lã", 28}, {"FRITADA_TRUFA", "Fritada com trufa", 210}};
         for (Object[] r : t) EXTRAS.put((String) r[0], new Object[]{r[1], r[2]});
     }
+
+    /** Enfeites do sítio (etapa 5) — igual ao Jogo.Deco do simulador. */
+    private static final Map<String, String> DECOS = Map.of("FLORES", "canteiro de flores", "CAMINHO", "pedras do caminho",
+        "BANCO", "banco de madeira", "LAMPIAO", "lampião", "ESPANTALHO", "espantalho", "POCO", "poço de pedra", "CATAVENTO", "cata-vento");
 
     /** Este item tem preço no Mercado? */
     public static boolean vende(String item) {
@@ -111,6 +116,7 @@ public class JogoEstado {
         if ("LEITE".equals(item)) return "Leite (L)";
         if ("RACAO".equals(item)) return "Ração";
         if (item.startsWith("semente:")) return "Semente de " + nomeItem(item.substring(8)).toLowerCase();
+        if (item.startsWith("deco:")) return "Enfeite: " + DECOS.getOrDefault(item.substring(5), item.substring(5).toLowerCase());
         if (EXTRAS.containsKey(item)) return (String) EXTRAS.get(item)[0];
         try { return Cultura.valueOf(item).nome; } catch (Exception e) { return item; }
     }
