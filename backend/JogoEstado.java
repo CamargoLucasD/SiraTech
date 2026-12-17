@@ -87,7 +87,9 @@ public class JogoEstado {
             {"TUCUNARE", "Tucunaré", 34}, {"DOURADO", "Dourado", 60}, {"AMORA", "Amora", 6}, {"PITANGA", "Pitanga", 7},
             {"GOIABA", "Goiaba", 8}, {"COGUMELO", "Cogumelo", 10}, {"MEXERICA", "Mexerica", 8}, {"PINHAO", "Pinhão", 9},
             {"JABUTICABA", "Jabuticaba", 9}, {"FLOR", "Flor do campo", 5},
-            {"OVO", "Ovo", 9}, {"MEL", "Mel silvestre", 45}};
+            {"OVO", "Ovo", 9}, {"MEL", "Mel silvestre", 45},
+            {"OMELETE", "Omelete", 40}, {"BOLO_MILHO", "Bolo de milho", 70}, {"PAMONHA", "Pamonha", 55},
+            {"SALADA_FRUTAS", "Salada de frutas", 45}, {"PEIXE_ASSADO", "Peixe assado", 75}, {"DOCE_LEITE", "Doce de leite", 120}};
         for (Object[] r : t) EXTRAS.put((String) r[0], new Object[]{r[1], r[2]});
     }
 
