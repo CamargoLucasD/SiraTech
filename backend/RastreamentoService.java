@@ -48,7 +48,7 @@ public class RastreamentoService {
                 session.merge(animal.getColar());
             }
 
-            session.getTransaction().commit();
+            session.getTransaction().commit(); Cache.limpar();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -70,24 +70,28 @@ public class RastreamentoService {
     }
 
     public List<Localizacao> buscarUltimasPosicoes(int quantidade) {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.createQuery(
-                    "FROM Localizacao l ORDER BY l.timestamp DESC", Localizacao.class)
-                    .setMaxResults(quantidade)
-                    .list();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return Cache.semCache("RastreamentoService.buscarUltimasPosicoes" + ":" + quantidade, () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                return session.createQuery(
+                        "FROM Localizacao l ORDER BY l.timestamp DESC", Localizacao.class)
+                        .setMaxResults(quantidade)
+                        .list();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+            });
     }
 
     public int totalRegistros() {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.createQuery("SELECT COUNT(l) FROM Localizacao l", Long.class)
-                    .uniqueResult().intValue();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return 0;
-        }
+        return Cache.get("RastreamentoService.totalRegistros", () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                return session.createQuery("SELECT COUNT(l) FROM Localizacao l", Long.class)
+                        .uniqueResult().intValue();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return 0;
+            }
+            });
     }
 }

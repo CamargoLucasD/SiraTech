@@ -340,7 +340,7 @@ public class CadastroFazendaScreen extends JPanel {
                             s.persist(novoLote);
                             faz.addLote(novoLote);
                             s.merge(faz);
-                            s.getTransaction().commit();
+                            s.getTransaction().commit(); Cache.limpar();
                         }
                         LogAtividades.registrar(backend.authService.getUsuarioLogado(),
                                 "Adicionou lote " + n + " na fazenda " + faz.getNome());
@@ -368,7 +368,7 @@ public class CadastroFazendaScreen extends JPanel {
                     Lote lote = s.createQuery("FROM Lote WHERE nome = :nome", Lote.class)
                             .setParameter("nome", nomeLote).setMaxResults(1).uniqueResult();
                     if (lote != null) s.remove(lote);
-                    s.getTransaction().commit();
+                    s.getTransaction().commit(); Cache.limpar();
                     modelLotes.removeRow(row);
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(this, "Erro ao excluir lote: " + ex.getMessage());
@@ -485,7 +485,7 @@ public class CadastroFazendaScreen extends JPanel {
             s.beginTransaction();
             Fazenda fDel = s.get(Fazenda.class, f.getId());
             if (fDel != null) s.remove(fDel);
-            s.getTransaction().commit();
+            s.getTransaction().commit(); Cache.limpar();
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Erro ao excluir: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
             return;

@@ -150,7 +150,7 @@ public class NavBar extends JPanel {
         // Botão fazenda ativa
         Fazenda fa = backend.authService.getFazendaAtiva();
         String nomeFaz = fa != null ? fa.getNome() : "Fazenda";
-        JButton btnFaz = new Tema.Botao(nomeFaz);
+        btnFaz = new Tema.Botao(nomeFaz);
         btnFaz.setIcon(ico("map-pin", 13));
         btnFaz.setIconTextGap(5);
         btnFaz.setFont(Tema.F_SMALL);
@@ -226,7 +226,15 @@ public class NavBar extends JPanel {
         add(dir, BorderLayout.EAST);
 
         new javax.swing.Timer(5000, e -> atualizarAlertas()).start();
-        atualizarAlertas();
+        // Atualiza o sino assim que esta tela aparece
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
+                atualizarAlertas();
+                // Nome da fazenda sempre o da fazenda escolhida agora
+                Fazenda atual = backend.authService.getFazendaAtiva();
+                btnFaz.setText(atual != null ? atual.getNome() : "Fazenda");
+            }
+        });
     }
 
     // ── Selecionar fazenda ────────────────────────────────────────────────────
@@ -284,8 +292,20 @@ public class NavBar extends JPanel {
     }
 
     // ── Atualizar contador de alertas ─────────────────────────────────────────
+    private boolean buscandoAlertas = false;
+    private JButton btnFaz;
+
     private void atualizarAlertas() {
-        int total = backend.totalAlertas();
+        // Só a barra da tela visível busca, e sempre fora da tela (sem travar a janela).
+        if (!isShowing() || buscandoAlertas) return;
+        buscandoAlertas = true;
+        Fundo.carregar(backend::totalAlertas, total -> {
+            buscandoAlertas = false;
+            mostrarAlertas(total);
+        });
+    }
+
+    private void mostrarAlertas(int total) {
         lblAlerta.setText(" " + total);
         lblAlerta.setForeground(total > 0 ? Tema.AMBER : Tema.TEXT3);
         lblAlerta.setIcon(total > 0 ? ico("bell", 14) : ico("bell", 14));

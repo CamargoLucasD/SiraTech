@@ -14,7 +14,7 @@ public class AlertaService {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             session.beginTransaction();
             session.persist(alerta);
-            session.getTransaction().commit();
+            session.getTransaction().commit(); Cache.limpar();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -25,65 +25,73 @@ public class AlertaService {
     // CORREÇÃO: JOIN FETCH carrega animal e fazenda do animal na mesma query,
     // evitando LazyInitializationException após o fechamento da sessão.
     public List<Alerta> listarAtivos() {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.createQuery(
-                    "SELECT DISTINCT a FROM Alerta a " +
-                    "LEFT JOIN FETCH a.animal an " +
-                    "WHERE a.resolvido = false " +
-                    "ORDER BY a.dataHora DESC",
-                    Alerta.class).list();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return Cache.get("AlertaService.listarAtivos", () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                return session.createQuery(
+                        "SELECT DISTINCT a FROM Alerta a " +
+                        "LEFT JOIN FETCH a.animal an " +
+                        "WHERE a.resolvido = false " +
+                        "ORDER BY a.dataHora DESC",
+                        Alerta.class).list();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+            });
     }
 
     public List<Alerta> listarTodos() {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.createQuery(
-                    "SELECT DISTINCT a FROM Alerta a " +
-                    "LEFT JOIN FETCH a.animal an " +
-                    "ORDER BY a.dataHora DESC",
-                    Alerta.class).list();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return Cache.get("AlertaService.listarTodos", () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                return session.createQuery(
+                        "SELECT DISTINCT a FROM Alerta a " +
+                        "LEFT JOIN FETCH a.animal an " +
+                        "ORDER BY a.dataHora DESC",
+                        Alerta.class).list();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+            });
     }
 
     // CORREÇÃO: filtra alertas ativos de uma fazenda específica direto no banco,
     // sem depender de a.animal.fazendaId estar carregado em memória.
     public List<Alerta> listarAtivosPorFazenda(int fazendaId) {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.createQuery(
-                    "SELECT DISTINCT a FROM Alerta a " +
-                    "LEFT JOIN FETCH a.animal an " +
-                    "WHERE a.resolvido = false AND an.fazendaId = :fid " +
-                    "ORDER BY a.dataHora DESC",
-                    Alerta.class)
-                    .setParameter("fid", fazendaId)
-                    .list();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return Cache.get("AlertaService.listarAtivosPorFazenda" + ":" + fazendaId, () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                return session.createQuery(
+                        "SELECT DISTINCT a FROM Alerta a " +
+                        "LEFT JOIN FETCH a.animal an " +
+                        "WHERE a.resolvido = false AND an.fazendaId = :fid " +
+                        "ORDER BY a.dataHora DESC",
+                        Alerta.class)
+                        .setParameter("fid", fazendaId)
+                        .list();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+            });
     }
 
     // CORREÇÃO: filtra histórico (todos) de uma fazenda direto no banco.
     public List<Alerta> listarTodosPorFazenda(int fazendaId) {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.createQuery(
-                    "SELECT DISTINCT a FROM Alerta a " +
-                    "LEFT JOIN FETCH a.animal an " +
-                    "WHERE an.fazendaId = :fid " +
-                    "ORDER BY a.dataHora DESC",
-                    Alerta.class)
-                    .setParameter("fid", fazendaId)
-                    .list();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return Cache.get("AlertaService.listarTodosPorFazenda" + ":" + fazendaId, () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                return session.createQuery(
+                        "SELECT DISTINCT a FROM Alerta a " +
+                        "LEFT JOIN FETCH a.animal an " +
+                        "WHERE an.fazendaId = :fid " +
+                        "ORDER BY a.dataHora DESC",
+                        Alerta.class)
+                        .setParameter("fid", fazendaId)
+                        .list();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+            });
     }
 
     public boolean resolverAlerta(int id) {
@@ -93,7 +101,7 @@ public class AlertaService {
             if (alerta != null) {
                 alerta.setResolvido(true);
                 session.merge(alerta);
-                session.getTransaction().commit();
+                session.getTransaction().commit(); Cache.limpar();
                 notificarListeners();
                 return true;
             }
@@ -110,7 +118,7 @@ public class AlertaService {
             session.createMutationQuery(
                     "UPDATE Alerta a SET a.resolvido = true WHERE a.resolvido = false")
                     .executeUpdate();
-            session.getTransaction().commit();
+            session.getTransaction().commit(); Cache.limpar();
             notificarListeners();
         } catch (Exception e) {
             e.printStackTrace();
@@ -118,14 +126,16 @@ public class AlertaService {
     }
 
     public int totalAtivos() {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.createQuery(
-                    "SELECT COUNT(a) FROM Alerta a WHERE a.resolvido = false", Long.class)
-                    .uniqueResult().intValue();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return 0;
-        }
+        return Cache.get("AlertaService.totalAtivos", () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                return session.createQuery(
+                        "SELECT COUNT(a) FROM Alerta a WHERE a.resolvido = false", Long.class)
+                        .uniqueResult().intValue();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return 0;
+            }
+            });
     }
 
     public void addListener(Runnable listener) { listeners.add(listener); }

@@ -59,33 +59,10 @@ public class MainFrame extends JFrame {
         painelPrincipal.setBackground(Tema.BG);
 
         // ── Montar telas ──────────────────────────────────────────────────────
+        // Só o login nasce agora; as outras telas são montadas na primeira vez que
+        // forem abertas (o programa abre bem mais rápido).
         painelPrincipal.add(new LoginScreen(this, backend), "LOGIN");
-
-        fazendaSelectionScreen = new FazendaSelectionScreen(this, backend);
-        painelPrincipal.add(fazendaSelectionScreen, "FAZENDA_SELECAO");
-
-        dashboardScreen = new DashboardScreen(this, backend);
-        painelPrincipal.add(dashboardScreen, "DASHBOARD");
-
-        animaisScreen = new CadastroAnimalScreen(this, backend);
-        painelPrincipal.add(animaisScreen, "ANIMAIS");
-
-        painelPrincipal.add(new ColeiraScreen(this, backend),         "BRINCOS");
-        painelPrincipal.add(new CadastroFazendaScreen(this, backend), "FAZENDAS");
-
-        monitoramentoScreen = new MonitoramentoScreen(this, backend);
-        painelPrincipal.add(monitoramentoScreen, "ALERTAS");
-
-        relatoriosScreen = new RelatoriosScreen(this, backend);
-        painelPrincipal.add(relatoriosScreen, "RELATORIOS");
-
-        saudeScreen = new SaudeScreen(this, backend);
-        painelPrincipal.add(saudeScreen, "SAUDE");
-
-        financeiroScreen = new FinanceiroScreen(this, backend);
-        painelPrincipal.add(financeiroScreen, "FINANCEIRO");
-
-        painelPrincipal.add(new JPanel(), "CONFIG"); // placeholder — recriado ao navegar
+        painelPrincipal.add(new TelaCarregando(), "CARREGANDO");
 
         setContentPane(painelPrincipal);
         cardLayout.show(painelPrincipal, "LOGIN");
@@ -117,6 +94,13 @@ public class MainFrame extends JFrame {
 
     // ── Navegação ─────────────────────────────────────────────────────────────
 
+    private final boolean[] telaCriada = new boolean[NOMES.length];
+    private ConfigScreen configAtual;
+    private int navegacao = 0;          // descarta resultados de cliques antigos
+    private final BarraCarregando barra = new BarraCarregando();
+
+    { setGlassPane(barra); barra.setVisible(true); }
+
     public void navegarPara(int tela) {
         if (!backend.authService.isLogado()) {
             cardLayout.show(painelPrincipal, "LOGIN");
@@ -124,9 +108,58 @@ public class MainFrame extends JFrame {
         }
         LoginScreen.registrarAtividade();
         if (tela < 0 || tela >= NOMES.length) return;
+        abrir(tela, null);
+    }
 
-        cardLayout.show(painelPrincipal, NOMES[tela]);
-        atualizarTela(tela);
+    /**
+     * Mostra a tela na hora e busca os dados por trás; quando chegam, a tela se atualiza.
+     * A janela nunca fica travada esperando o banco.
+     */
+    private void abrir(int tela, Runnable depois) {
+        final int minha = ++navegacao;
+        if (telaCriada[tela]) cardLayout.show(painelPrincipal, NOMES[tela]);
+        else cardLayout.show(painelPrincipal, "CARREGANDO");
+        barra.iniciar();
+        Fundo.executar(() -> {
+            Aquecimento.para(tela, backend);
+            SwingUtilities.invokeLater(() -> {
+                barra.parar();
+                if (minha != navegacao) return;   // o usuário já clicou em outra tela
+                try {
+                    if (!telaCriada[tela] || tela == TELA_CONFIG) criarTela(tela);
+                    else atualizarTela(tela);
+                    cardLayout.show(painelPrincipal, NOMES[tela]);
+                    if (depois != null) depois.run();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            });
+        });
+    }
+
+    /** true enquanto alguma tela ainda espera dados do banco. */
+    boolean carregando() { return barra.ativa(); }
+
+    private void criarTela(int tela) {
+        JPanel nova = switch (tela) {
+            case TELA_DASHBOARD  -> dashboardScreen     = new DashboardScreen(this, backend);
+            case TELA_ANIMAIS    -> animaisScreen       = new CadastroAnimalScreen(this, backend);
+            case TELA_COLEIRAS   -> new ColeiraScreen(this, backend);
+            case TELA_FAZENDAS   -> new CadastroFazendaScreen(this, backend);
+            case TELA_ALERTAS    -> monitoramentoScreen = new MonitoramentoScreen(this, backend);
+            case TELA_RELATORIOS -> relatoriosScreen    = new RelatoriosScreen(this, backend);
+            case TELA_SAUDE      -> saudeScreen         = new SaudeScreen(this, backend);
+            case TELA_FINANCEIRO -> financeiroScreen    = new FinanceiroScreen(this, backend);
+            default -> {
+                // Config é recriada a cada visita para refletir o perfil do usuário logado
+                if (configAtual != null) painelPrincipal.remove(configAtual);
+                yield configAtual = new ConfigScreen(this, backend);
+            }
+        };
+        painelPrincipal.add(nova, NOMES[tela]);
+        telaCriada[tela] = true;
+        // Telas que só montam os dados no construtor já nascem atualizadas
+        if (tela != TELA_CONFIG && tela != TELA_COLEIRAS && tela != TELA_FAZENDAS) atualizarTela(tela);
     }
 
     public void irParaLogin() {
@@ -134,8 +167,23 @@ public class MainFrame extends JFrame {
     }
 
     public void irParaSelecaoFazenda() {
-        fazendaSelectionScreen.atualizar();
-        cardLayout.show(painelPrincipal, "FAZENDA_SELECAO");
+        cardLayout.show(painelPrincipal, fazendaSelectionScreen != null ? "FAZENDA_SELECAO" : "CARREGANDO");
+        barra.iniciar();
+        Fundo.executar(() -> {
+            // Pré-carrega as fazendas e o total de animais de cada uma
+            for (Fazenda f : backend.fazendaService.listarTodas())
+                backend.animalService.totalAnimaisPorFazenda(f.getId());
+            SwingUtilities.invokeLater(() -> {
+                barra.parar();
+                if (fazendaSelectionScreen == null) {
+                    fazendaSelectionScreen = new FazendaSelectionScreen(this, backend);
+                    painelPrincipal.add(fazendaSelectionScreen, "FAZENDA_SELECAO");
+                } else {
+                    fazendaSelectionScreen.atualizar();
+                }
+                cardLayout.show(painelPrincipal, "FAZENDA_SELECAO");
+            });
+        });
     }
 
     // ── Atualização pontual do combo de brincos na tela de animais ───────────
@@ -146,7 +194,7 @@ public class MainFrame extends JFrame {
      */
     public void atualizarComboBrincos() {
         try {
-            animaisScreen.recarregarComboColar();
+            if (animaisScreen != null) animaisScreen.recarregarComboColar();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -159,18 +207,12 @@ public class MainFrame extends JFrame {
      * Atualiza todas as telas que dependem da fazenda.
      */
     public void onFazendaTrocada() {
-        try {
-            dashboardScreen.onFazendaTrocada();
-            animaisScreen.atualizar();
-            monitoramentoScreen.atualizarDados();
-            relatoriosScreen.atualizarDados();
-            saudeScreen.atualizarDados();
-            financeiroScreen.atualizarDados();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        // Navega pro dashboard para refletir a nova fazenda
-        navegarPara(0);
+        Cache.limpar();
+        // As outras telas se atualizam sozinhas quando forem abertas (atualizarTela).
+        boolean painelJaExiste = telaCriada[TELA_DASHBOARD];
+        abrir(TELA_DASHBOARD, () -> {
+            if (painelJaExiste) dashboardScreen.onFazendaTrocada();
+        });
     }
 
     // ── Atualização de dados ao navegar ───────────────────────────────────────
@@ -184,13 +226,7 @@ public class MainFrame extends JFrame {
                 case TELA_RELATORIOS -> relatoriosScreen.atualizarDados();
                 case TELA_SAUDE      -> saudeScreen.atualizarDados();
                 case TELA_FINANCEIRO -> financeiroScreen.atualizarDados();
-                case TELA_CONFIG     -> {
-                    // Recria o ConfigScreen a cada visita para refletir o perfil do usuário logado
-                    painelPrincipal.remove(painelPrincipal.getComponentCount() - 1);
-                    ConfigScreen configScreen = new ConfigScreen(this, backend);
-                    painelPrincipal.add(configScreen, "CONFIG");
-                    cardLayout.show(painelPrincipal, "CONFIG");
-                }
+                default -> {}
             }
         } catch (Exception e) {
             e.printStackTrace();

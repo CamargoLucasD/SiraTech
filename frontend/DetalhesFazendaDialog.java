@@ -119,7 +119,7 @@ public class DetalhesFazendaDialog extends JDialog {
                         s.persist(novoLote);
                         f.addLote(novoLote);
                         s.merge(f);
-                        s.getTransaction().commit();
+                        s.getTransaction().commit(); Cache.limpar();
                     }
                     lm.addRow(new Object[]{novoLote.getNome(), novoLote.getAreaHa(), 0, "Ativo"});
                     LogAtividades.registrar(backend.authService.getUsuarioLogado(),

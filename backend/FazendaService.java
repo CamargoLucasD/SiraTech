@@ -9,7 +9,7 @@ public class FazendaService {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             session.beginTransaction();
             session.persist(fazenda);
-            session.getTransaction().commit();
+            session.getTransaction().commit(); Cache.limpar();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -17,12 +17,14 @@ public class FazendaService {
     }
 
     public List<Fazenda> listarTodas() {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.createQuery("FROM Fazenda", Fazenda.class).list();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return Cache.get("FazendaService.listarTodas", () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                return session.createQuery("FROM Fazenda", Fazenda.class).list();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+            });
     }
 
     public Optional<Fazenda> buscarPorId(int id) {
@@ -49,7 +51,7 @@ public class FazendaService {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             session.beginTransaction();
             session.merge(fazenda);
-            session.getTransaction().commit();
+            session.getTransaction().commit(); Cache.limpar();
             return true;
         } catch (Exception e) {
             e.printStackTrace();
@@ -63,7 +65,7 @@ public class FazendaService {
             Fazenda f = session.get(Fazenda.class, id);
             if (f != null) {
                 session.remove(f);
-                session.getTransaction().commit();
+                session.getTransaction().commit(); Cache.limpar();
                 return true;
             }
             return false;

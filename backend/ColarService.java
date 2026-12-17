@@ -9,22 +9,26 @@ public class ColarService {
     // ─── LEITURA ──────────────────────────────────────────────────────────────
 
     public List<Colar> listarDisponiveis() {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.createQuery(
-                    "FROM Colar c WHERE c.disponivel = true", Colar.class).list();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return Cache.get("ColarService.listarDisponiveis", () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                return session.createQuery(
+                        "FROM Colar c WHERE c.disponivel = true", Colar.class).list();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+            });
     }
 
     public List<Colar> listarTodos() {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.createQuery("FROM Colar c ORDER BY c.id", Colar.class).list();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return Cache.get("ColarService.listarTodos", () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                return session.createQuery("FROM Colar c ORDER BY c.id", Colar.class).list();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+            });
     }
 
     public Optional<Colar> buscarPorId(String id) {
@@ -58,7 +62,7 @@ public class ColarService {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             session.beginTransaction();
             session.persist(colar);
-            session.getTransaction().commit();
+            session.getTransaction().commit(); Cache.limpar();
         } catch (Exception e) {
             e.printStackTrace();
             throw new RuntimeException("Erro ao salvar coleira: " + e.getMessage(), e);
@@ -69,7 +73,7 @@ public class ColarService {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             session.beginTransaction();
             session.merge(colar);
-            session.getTransaction().commit();
+            session.getTransaction().commit(); Cache.limpar();
         } catch (Exception e) {
             e.printStackTrace();
             throw new RuntimeException("Erro ao atualizar coleira: " + e.getMessage(), e);
@@ -89,7 +93,7 @@ public class ColarService {
             if (c != null) {
                 session.remove(c);
             }
-            session.getTransaction().commit();
+            session.getTransaction().commit(); Cache.limpar();
         } catch (Exception e) {
             e.printStackTrace();
             throw new RuntimeException("Erro ao excluir coleira: " + e.getMessage(), e);
@@ -107,7 +111,7 @@ public class ColarService {
                 animal.setColar(colar);
                 session.merge(colar);
                 session.merge(animal);
-                session.getTransaction().commit();
+                session.getTransaction().commit(); Cache.limpar();
                 return true;
             }
             return false;
@@ -125,7 +129,7 @@ public class ColarService {
                 colar.setDisponivel(true);
                 session.merge(colar);
             }
-            session.getTransaction().commit();
+            session.getTransaction().commit(); Cache.limpar();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -134,14 +138,16 @@ public class ColarService {
     // ─── CONSULTAS ───────────────────────────────────────────────────────────
 
     public List<Colar> colaresBateriaBaixa(int limiar) {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            Query<Colar> query = session.createQuery(
-                    "FROM Colar c WHERE c.bateria <= :limiar", Colar.class);
-            query.setParameter("limiar", limiar);
-            return query.list();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return Cache.get("ColarService.colaresBateriaBaixa" + ":" + limiar, () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                Query<Colar> query = session.createQuery(
+                        "FROM Colar c WHERE c.bateria <= :limiar", Colar.class);
+                query.setParameter("limiar", limiar);
+                return query.list();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+            });
     }
 }

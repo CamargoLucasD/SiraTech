@@ -146,8 +146,11 @@ public class RelatoriosScreen extends JPanel {
         DefaultTableModel m = new DefaultTableModel(cols, 0) {
             public boolean isCellEditable(int r, int c) { return false; }
         };
+        Map<Integer, List<Animal>> porFazenda = new HashMap<>();
+        for (Animal a : backend.animalService.listarTodos())
+            if (a.getFazendaId() != null) porFazenda.computeIfAbsent(a.getFazendaId(), k -> new ArrayList<>()).add(a);
         for (Fazenda f : backend.fazendaService.listarTodas()) {
-            List<Animal> animaisFaz = backend.animalService.listarPorFazenda(f.getId());
+            List<Animal> animaisFaz = porFazenda.getOrDefault(f.getId(), List.of());
             Map<String, long[]> loteStat = new LinkedHashMap<>();
             for (Animal a : animaisFaz) {
                 String lote = a.getLote() != null ? a.getLote() : "Sem lote";
@@ -234,6 +237,11 @@ public class RelatoriosScreen extends JPanel {
         // A variável todos é final para uso no lambda de exportação
         final List<Animal> todos = todosAnimais;
 
+        // Conta os alertas abertos de cada animal UMA vez (antes buscava todos os alertas para cada animal)
+        final Map<Integer, Long> alertasPorAnimal = new HashMap<>();
+        for (Alerta al : backend.alertaService.listarAtivos())
+            if (al.getAnimal() != null) alertasPorAnimal.merge(al.getAnimal().getId(), 1L, Long::sum);
+
         Runnable carregar = () -> {
             m.setRowCount(0);
             String st    = fStatus.getSelectedItem().toString();
@@ -244,11 +252,7 @@ public class RelatoriosScreen extends JPanel {
                 if (!"Todos".equals(lo) && !lo.equals(a.getLote() != null ? a.getLote() : "Sem lote")) continue;
                 if (!busca.isEmpty() && !a.getNome().toLowerCase().contains(busca)
                         && !a.getNumeroBrinco().toLowerCase().contains(busca)) continue;
-                long alertas = backend.alertaService.listarTodos().stream()
-                        .filter(al -> al.getAnimal() != null
-                                && al.getAnimal().getId() == a.getId()
-                                && !al.isResolvido())
-                        .count();
+                long alertas = alertasPorAnimal.getOrDefault(a.getId(), 0L);
                 m.addRow(new Object[]{
                         a.getNome(), a.getNumeroBrinco(), a.getRaca(),
                         a.getLote() != null ? a.getLote() : "—",
@@ -332,9 +336,15 @@ public class RelatoriosScreen extends JPanel {
         // CORREÇÃO: Lote.getAnimais() sempre retorna vazio porque Animal não tem FK para lote.
         // Os animais são vinculados à fazenda por fazendaId (campo direto no Animal),
         // não por lote_id. Usamos animalService.totalAnimaisPorFazenda() que é correto.
+        // Conta animais e lotes de todas as fazendas com 2 consultas (antes eram 2 por fazenda)
+        Map<Integer, Integer> animaisPorFaz = new HashMap<>();
+        for (Animal a : backend.animalService.listarTodos())
+            if (a.getFazendaId() != null) animaisPorFaz.merge(a.getFazendaId(), 1, Integer::sum);
+        Map<Integer, Integer> lotesPorFaz = new HashMap<>();
+        for (Lote l : backend.loteService.listarAtivos()) lotesPorFaz.merge(l.getFazendaId(), 1, Integer::sum);
         for (Fazenda f : backend.fazendaService.listarTodas()) {
-            int totalAnimais = backend.animalService.totalAnimaisPorFazenda(f.getId());
-            int totalLotes   = backend.loteService.listarAtivosPorFazenda(f.getId()).size();
+            int totalAnimais = animaisPorFaz.getOrDefault(f.getId(), 0);
+            int totalLotes   = lotesPorFaz.getOrDefault(f.getId(), 0);
             m.addRow(new Object[]{
                     f.getNome(), f.getMunicipio(), f.getEstado(),
                     totalLotes, totalAnimais,

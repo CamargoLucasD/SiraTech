@@ -9,36 +9,42 @@ public class LoteService {
 
     /** Todos os lotes do banco. */
     public List<Lote> listarTodos() {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.createQuery("FROM Lote", Lote.class).list();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return Cache.get("LoteService.listarTodos", () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                return session.createQuery("FROM Lote", Lote.class).list();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+            });
     }
 
     /** Lotes ativos de uma fazenda específica, filtrados pelo fazendaId. */
     public List<Lote> listarAtivosPorFazenda(int fazendaId) {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            Query<Lote> q = session.createQuery(
-                "FROM Lote l WHERE l.fazendaId = :fid AND l.status = 'Ativo'", Lote.class);
-            q.setParameter("fid", fazendaId);
-            return q.list();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return Cache.get("LoteService.listarAtivosPorFazenda" + ":" + fazendaId, () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                Query<Lote> q = session.createQuery(
+                    "FROM Lote l WHERE l.fazendaId = :fid AND l.status = 'Ativo'", Lote.class);
+                q.setParameter("fid", fazendaId);
+                return q.list();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+            });
     }
 
     /** Todos os lotes ativos (sem filtro de fazenda). */
     public List<Lote> listarAtivos() {
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            return session.createQuery(
-                "FROM Lote l WHERE l.status = 'Ativo'", Lote.class).list();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+        return Cache.get("LoteService.listarAtivos", () -> {
+            try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                return session.createQuery(
+                    "FROM Lote l WHERE l.status = 'Ativo'", Lote.class).list();
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+            });
     }
 
     public Lote buscarPorId(int id) {
@@ -54,7 +60,7 @@ public class LoteService {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             session.beginTransaction();
             session.merge(lote);
-            session.getTransaction().commit();
+            session.getTransaction().commit(); Cache.limpar();
             return true;
         } catch (Exception e) {
             e.printStackTrace();
@@ -68,7 +74,7 @@ public class LoteService {
             Lote lote = session.get(Lote.class, id);
             if (lote != null) {
                 session.remove(lote);
-                session.getTransaction().commit();
+                session.getTransaction().commit(); Cache.limpar();
                 return true;
             }
             return false;

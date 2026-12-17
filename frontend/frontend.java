@@ -89,6 +89,8 @@ public class frontend {
         UIManager.put("ToolTip.foreground",                 Tema.TEXT);
         UIManager.put("PopupMenu.background",               Tema.BG2);
 
+        // Já começa a conectar no banco enquanto a janela abre
+        Fundo.executar(backend.HibernateUtil::getSessionFactory);
         SwingUtilities.invokeLater(MainFrame::new);
     }
 }

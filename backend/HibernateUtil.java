@@ -8,7 +8,7 @@ public class HibernateUtil {
 
     private static SessionFactory sessionFactory;
 
-    public static SessionFactory getSessionFactory() {
+    public static synchronized SessionFactory getSessionFactory() {
         if (sessionFactory == null) {
             try {
                 Configuration config = new Configuration();
@@ -32,6 +32,17 @@ public class HibernateUtil {
                         "jdbc:postgresql://" + host + ":" + port + "/" + dbName + "?sslmode=require");
                 config.setProperty("hibernate.connection.username", user);
                 config.setProperty("hibernate.connection.password", password);
+
+                // Conexões gerenciadas pelo HikariCP: ficam abertas e prontas (sem reconectar a cada consulta)
+                // e são testadas periodicamente para não "morrerem" paradas.
+                config.setProperty("hibernate.connection.provider_class",
+                        "org.hibernate.hikaricp.internal.HikariCPConnectionProvider");
+                config.setProperty("hibernate.hikari.maximumPoolSize", "6");
+                config.setProperty("hibernate.hikari.minimumIdle", "2");
+                config.setProperty("hibernate.hikari.idleTimeout", "300000");
+                config.setProperty("hibernate.hikari.keepaliveTime", "120000");
+                config.setProperty("hibernate.hikari.maxLifetime", "1500000");
+                config.setProperty("hibernate.hikari.connectionTimeout", "15000");
 
                 // Entidades
                 config.addAnnotatedClass(Animal.class);

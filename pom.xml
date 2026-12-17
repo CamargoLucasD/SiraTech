@@ -24,6 +24,18 @@
             <version>6.4.0.Final</version>
         </dependency>
 
+        <!-- Gerenciador de conexões profissional (HikariCP): conexões prontas e mantidas vivas -->
+        <dependency>
+            <groupId>org.hibernate.orm</groupId>
+            <artifactId>hibernate-hikaricp</artifactId>
+            <version>6.4.0.Final</version>
+        </dependency>
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>5.1.0</version>
+        </dependency>
+
 
         <!-- PostgreSQL JDBC -->
         <dependency>

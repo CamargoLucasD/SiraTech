@@ -328,9 +328,8 @@ public class CadastroAnimalScreen extends JPanel {
         List<Animal> lista = fa != null
                 ? backend.animalService.listarPorFazenda(fa.getId())
                 : backend.animalService.listarTodos();
-        for (Animal a : lista) {
-            // Busca o animal atualizado do banco para garantir colar correto
-            Animal atualizado = backend.animalService.buscarPorId(a.getId()).orElse(a);
+        for (Animal atualizado : lista) {
+            // A lista já vem do banco com o brinco (colar) carregado — não precisa buscar animal por animal
             tabelaModel.addRow(new Object[]{
                     atualizado.getNome(), atualizado.getNumeroBrinco(), atualizado.getRaca(), atualizado.getLote(),
                     atualizado.getColar() != null ? atualizado.getColar().getId() : "—", atualizado.getStatus()});

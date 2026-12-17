@@ -76,7 +76,7 @@ public class AuthService {
             if (existe > 0) return false;
             session.beginTransaction();
             session.persist(new Usuario(login, Senhas.codificar(senha), perfil, nomeCompleto));
-            session.getTransaction().commit();
+            session.getTransaction().commit(); Cache.limpar();
             return true;
         } catch (Exception e) { e.printStackTrace(); return false; }
     }
@@ -100,7 +100,7 @@ public class AuthService {
                     .setParameter("senha", codificada)
                     .setParameter("login", login)
                     .executeUpdate();
-            session.getTransaction().commit();
+            session.getTransaction().commit(); Cache.limpar();
             if (usuarioLogado != null && login.equals(usuarioLogado.getLogin())) usuarioLogado.setSenha(codificada);
             return true;
         } catch (Exception e) { e.printStackTrace(); return false; }
@@ -119,7 +119,7 @@ public class AuthService {
             if (u != null) {
                 u.setAtivo(false);
                 session.merge(u);
-                session.getTransaction().commit();
+                session.getTransaction().commit(); Cache.limpar();
                 return true;
             }
             return false;

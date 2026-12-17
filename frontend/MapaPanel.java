@@ -102,10 +102,10 @@ public class MapaPanel extends JPanel {
         this.modoAoVivo   = true;
         this.fazendaAtiva = fazenda;
 
-        atualizarDosBanco(rastreamentoService);
+        buscarNoFundo(rastreamentoService);
 
         timerAoVivo = new Timer(2000, e -> {
-            atualizarDosBanco(rastreamentoService);
+            if (isShowing()) buscarNoFundo(rastreamentoService);
             badgePulse = !badgePulse;
         });
         timerAoVivo.start();
@@ -178,6 +178,17 @@ public class MapaPanel extends JPanel {
     // ══════════════════════════════════════════════════════════════════════════
     // Lógica interna — Modo Ao Vivo
     // ══════════════════════════════════════════════════════════════════════════
+
+    private final java.util.concurrent.atomic.AtomicBoolean buscando = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** Busca as posições em segundo plano (a tela não trava); ignora se a busca anterior ainda não terminou. */
+    private void buscarNoFundo(RastreamentoService rastreamentoService) {
+        if (!buscando.compareAndSet(false, true)) return;
+        Fundo.executar(() -> {
+            try { atualizarDosBanco(rastreamentoService); }
+            finally { buscando.set(false); }
+        });
+    }
 
     private void atualizarDosBanco(RastreamentoService rastreamentoService) {
         if (fazendaAtiva == null) return;
@@ -296,8 +307,8 @@ public class MapaPanel extends JPanel {
     }
 
     private final Map<String, VacaNoMapa> vacas = new HashMap<>();
-    private final Map<String, String>  racaPorNome = new HashMap<>();
-    private final Map<String, Integer> idPorNome   = new HashMap<>();
+    private final Map<String, String>  racaPorNome = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Integer> idPorNome   = new java.util.concurrent.ConcurrentHashMap<>();
     private java.awt.image.BufferedImage fundoCache;
     private double tempoAnim = 0;
     private long ultimoQuadro = System.nanoTime();
@@ -383,8 +394,25 @@ public class MapaPanel extends JPanel {
     }
 
     /** Desenha o pasto uma vez (e de novo só se o tamanho do mapa mudar). */
+    private volatile String fundoPedido = "";
+
+    /** Pasto pronto do tamanho certo; se ainda não existe, é desenhado por trás (a tela não trava). */
     private java.awt.image.BufferedImage fundo(int w, int h) {
         if (fundoCache != null && fundoCache.getWidth() == w && fundoCache.getHeight() == h) return fundoCache;
+        String pedido = w + "x" + h;
+        if (!pedido.equals(fundoPedido)) {
+            fundoPedido = pedido;
+            Fundo.executar(() -> {
+                java.awt.image.BufferedImage img = gerarFundo(w, h);
+                SwingUtilities.invokeLater(() -> {
+                    if (pedido.equals(fundoPedido)) { fundoCache = img; repaint(); }
+                });
+            });
+        }
+        return fundoCache; // o anterior (esticado) ou null enquanto desenha
+    }
+
+    private java.awt.image.BufferedImage gerarFundo(int w, int h) {
         java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -487,7 +515,6 @@ public class MapaPanel extends JPanel {
         g.setPaint(new GradientPaint(0, 0, c0, b, 0, c1));         g.fillRect(0, 0, b, h);
         g.setPaint(new GradientPaint(w, 0, c0, w - b, 0, c1));     g.fillRect(w - b, 0, b, h);
         g.dispose();
-        fundoCache = img;
         return img;
     }
 
@@ -522,7 +549,9 @@ public class MapaPanel extends JPanel {
         // Pasto (feito uma vez) com cantos arredondados
         Shape clip0 = g2.getClip();
         g2.clip(new java.awt.geom.RoundRectangle2D.Double(0, 0, w, h, 14, 14));
-        g2.drawImage(fundo(w, h), 0, 0, null);
+        java.awt.image.BufferedImage pasto = fundo(w, h);
+        if (pasto != null) g2.drawImage(pasto, 0, 0, w, h, null);
+        else { g2.setPaint(new GradientPaint(0, 0, new Color(70, 134, 56), 0, h, new Color(52, 110, 44))); g2.fillRect(0, 0, w, h); }
 
         // Limite da área (linha brilhante tracejada andando)
         int m = 18;

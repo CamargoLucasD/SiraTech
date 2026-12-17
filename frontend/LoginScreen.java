@@ -292,10 +292,20 @@ public class LoginScreen extends JPanel {
             return;
         }
 
+        if (entrando) return;
+        entrando = true;
         lblErro.setForeground(Tema.TEXT3);
         lblErro.setText("Verificando...");
+        // Confere a senha por trás, sem travar a janela
+        Fundo.carregar(() -> backend.authService.tentarLogin(u, s), result -> {
+            entrando = false;
+            mostrarResultadoLogin(u, result);
+        });
+    }
 
-        String result = backend.authService.tentarLogin(u, s);
+    private boolean entrando = false;
+
+    private void mostrarResultadoLogin(String u, String result) {
         if ("OK".equals(result)) {
             lblErro.setText("");
             lblErro.setForeground(Tema.RED);

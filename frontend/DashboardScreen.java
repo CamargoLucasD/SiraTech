@@ -200,7 +200,13 @@ public class DashboardScreen extends JPanel {
         c.add(grade, BorderLayout.CENTER);
 
         // Timer de auto-refresh
-        new javax.swing.Timer(30000, e -> atualizarDados()).start();
+        new javax.swing.Timer(30000, e -> {
+            if (!isShowing()) return;
+            Fundo.executar(() -> {
+                Aquecimento.para(MainFrame.TELA_DASHBOARD, backend);
+                SwingUtilities.invokeLater(this::atualizarDados);
+            });
+        }).start();
         return c;
     }
 
