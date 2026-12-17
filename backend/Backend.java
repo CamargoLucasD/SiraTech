@@ -13,6 +13,7 @@ public class Backend {
     public final HistoricoVetService  historicoVetService;
     public final TransacaoService     transacaoService;
     public final LoteService          loteService;
+    public final JogoService          jogoService = new JogoService();
 
     private static Backend instancia;
 

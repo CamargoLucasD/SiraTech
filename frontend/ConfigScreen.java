@@ -27,7 +27,7 @@ public class ConfigScreen extends JPanel {
         this.backend   = backend;
         setBackground(Tema.BG);
         setLayout(new BorderLayout());
-        add(new NavBar(frame, backend, 8), BorderLayout.NORTH);
+        add(new NavBar(frame, backend, MainFrame.TELA_CONFIG), BorderLayout.NORTH);
         add(criarConteudo(), BorderLayout.CENTER);
     }
 

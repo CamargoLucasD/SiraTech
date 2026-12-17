@@ -564,6 +564,9 @@ public class Tema {
         if (t.contains("ativo") && !t.contains("inativ")) return GREEN3;
         if (t.contains("dentro") || t.contains("ok") || t.contains("resolvid") || t.contains("conectad")
             || t.contains("pago") || t.contains("receita") || t.contains("online") || t.contains("aplicad")) return GREEN3;
+        if (t.contains("feita")) return GREEN3;
+        if (t.contains("falhou")) return RED;
+        if (t.contains("cancelad")) return TEXT3;
         if (t.contains("abatid")) return RED;
         if (t.contains("vendid") || t.contains("bateria") || t.contains("pendente")
             || t.contains("aviso") || t.contains("agendad") || t.contains("manuten")) return AMBER;

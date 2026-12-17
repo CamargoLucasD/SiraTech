@@ -21,11 +21,12 @@ public class MainFrame extends JFrame {
     public static final int TELA_RELATORIOS  = 5;
     public static final int TELA_SAUDE       = 6;
     public static final int TELA_FINANCEIRO  = 7;
-    public static final int TELA_CONFIG      = 8;
+    public static final int TELA_JOGO        = 8;
+    public static final int TELA_CONFIG      = 9;
 
     private static final String[] NOMES = {
         "DASHBOARD", "ANIMAIS", "BRINCOS", "FAZENDAS",
-        "ALERTAS", "RELATORIOS", "SAUDE", "FINANCEIRO", "CONFIG"
+        "ALERTAS", "RELATORIOS", "SAUDE", "FINANCEIRO", "JOGO", "CONFIG"
     };
 
     private final Backend    backend;
@@ -39,6 +40,7 @@ public class MainFrame extends JFrame {
     private RelatoriosScreen       relatoriosScreen;
     private SaudeScreen            saudeScreen;
     private FinanceiroScreen       financeiroScreen;
+    private JogoScreen             jogoScreen;
     private FazendaSelectionScreen fazendaSelectionScreen;
 
     public MainFrame() {
@@ -190,6 +192,7 @@ public class MainFrame extends JFrame {
             case TELA_RELATORIOS -> relatoriosScreen    = new RelatoriosScreen(this, backend);
             case TELA_SAUDE      -> saudeScreen         = new SaudeScreen(this, backend);
             case TELA_FINANCEIRO -> financeiroScreen    = new FinanceiroScreen(this, backend);
+            case TELA_JOGO       -> jogoScreen          = new JogoScreen(this, backend);
             default -> {
                 // Config é recriada a cada visita para refletir o perfil do usuário logado
                 if (configAtual != null) painelPrincipal.remove(configAtual);
@@ -266,6 +269,7 @@ public class MainFrame extends JFrame {
                 case TELA_RELATORIOS -> relatoriosScreen.atualizarDados();
                 case TELA_SAUDE      -> saudeScreen.atualizarDados();
                 case TELA_FINANCEIRO -> financeiroScreen.atualizarDados();
+                case TELA_JOGO       -> jogoScreen.atualizarDados();
                 default -> {}
             }
         } catch (Exception e) {

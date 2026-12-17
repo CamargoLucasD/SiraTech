@@ -1,0 +1,138 @@
+package backend;
+
+import java.io.StringReader;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
+
+/**
+ * JogoEstado — o progresso do jogo como o sistema enxerga (só leitura).
+ * Lê o texto que o simulador grava em jogo_save (mesmo formato de backend.Jogo do simulador).
+ */
+public class JogoEstado {
+
+    public static final int CANTEIROS = 8;
+    public static final double TANQUE_MAX = 30, COCHO_SEGUNDOS = 180;
+
+    /** Mesmos dados do catálogo do simulador. */
+    public enum Cultura {
+        CAPIM("Capim", 45, 5, 1), MILHO("Milho", 90, 12, 1), SOJA("Soja", 150, 24, 2);
+        public final String nome; public final int segundos, precoVenda, nivelMinimo;
+        Cultura(String n, int s, int p, int nv) { nome = n; segundos = s; precoVenda = p; nivelMinimo = nv; }
+    }
+
+    public static final class Canteiro {
+        public Cultura cultura; public double progresso; public boolean regado;
+        public boolean pronto() { return cultura != null && progresso >= 1; }
+    }
+
+    public static final class Horta {
+        public final Canteiro[] canteiros = new Canteiro[CANTEIROS];
+        public double tanque, cocho;
+        Horta() { for (int i = 0; i < CANTEIROS; i++) canteiros[i] = new Canteiro(); }
+        public int prontos() { int n = 0; for (Canteiro c : canteiros) if (c.pronto()) n++; return n; }
+        public int vazios() { int n = 0; for (Canteiro c : canteiros) if (c.cultura == null) n++; return n; }
+        public int semAgua() { int n = 0; for (Canteiro c : canteiros) if (c.cultura != null && !c.regado && !c.pronto()) n++; return n; }
+    }
+
+    public static final class Missao {
+        public String tipo; public int alvo, feito, moedas, xp; public boolean resgatada;
+        public boolean completa() { return feito >= alvo; }
+        public String texto() {
+            String t = switch (tipo) {
+                case "PLANTAR" -> "Plante %d canteiros";
+                case "COLHER" -> "Colha %d itens da horta";
+                case "LEITE" -> "Colete %d litros de leite";
+                case "VENDER" -> "Ganhe %d moedas no Mercado";
+                case "RESGATAR" -> "Resgate %d vaca fugida";
+                case "ALIMENTAR" -> "Encha o cocho %d vez";
+                default -> tipo + " %d";
+            };
+            t = String.format(t, alvo);
+            return alvo > 1 ? t.replace("vaca fugida", "vacas fugidas").replace(" vez", " vezes") : t;
+        }
+    }
+
+    public boolean existe;
+    public long moedas = 300;
+    public int xp;
+    public LocalDateTime atualizadoEm;
+    public final Map<String, Integer> celeiro = new TreeMap<>();
+    public final Map<Integer, Horta> hortas = new HashMap<>();
+    public final List<Missao> missoes = new ArrayList<>();
+
+    public static int xpDoNivel(int n) { return 50 * (n - 1) * n; }
+    public int nivel() { int n = 1; while (xp >= xpDoNivel(n + 1)) n++; return n; }
+    public double progressoNivel() {
+        int n = nivel();
+        return (xp - xpDoNivel(n)) / (double) (xpDoNivel(n + 1) - xpDoNivel(n));
+    }
+    public Horta horta(int fazendaId) { return hortas.computeIfAbsent(fazendaId, k -> new Horta()); }
+    public int qtd(String item) { return celeiro.getOrDefault(item, 0); }
+
+    /** O simulador grava pelo menos a cada 30 s enquanto está aberto. */
+    public boolean aoVivo() {
+        return atualizadoEm != null && atualizadoEm.isAfter(LocalDateTime.now().minusSeconds(75));
+    }
+
+    /** Mesmo preço do dia que o Mercado do jogo usa. */
+    public static int precoHoje(String item) {
+        int base = "LEITE".equals(item) ? 4 : Cultura.valueOf(item).precoVenda;
+        long semente = LocalDate.now().toEpochDay() * 31 + item.hashCode();
+        double variacao = 0.8 + new Random(semente).nextDouble() * 0.4;
+        return Math.max(1, (int) Math.round(base * variacao));
+    }
+
+    public static String nomeItem(String item) {
+        if ("LEITE".equals(item)) return "Leite (L)";
+        if ("RACAO".equals(item)) return "Ração";
+        if (item.startsWith("semente:")) return "Semente de " + nomeItem(item.substring(8)).toLowerCase();
+        try { return Cultura.valueOf(item).nome; } catch (Exception e) { return item; }
+    }
+
+    /** Lê o texto gravado pelo simulador. */
+    public static JogoEstado de(JogoSave save) {
+        JogoEstado e = new JogoEstado();
+        if (save == null || save.getDados() == null) return e;
+        e.existe = true;
+        e.atualizadoEm = save.getAtualizadoEm();
+        Properties p = new Properties();
+        try { p.load(new StringReader(save.getDados())); } catch (Exception ex) { return e; }
+        e.moedas = Long.parseLong(p.getProperty("moedas", "300"));
+        e.xp = Integer.parseInt(p.getProperty("xp", "0"));
+        for (String k : p.stringPropertyNames()) {
+            try {
+                String v = p.getProperty(k);
+                if (k.startsWith("inv.")) e.celeiro.put(k.substring(4), Integer.parseInt(v));
+                else if (k.startsWith("faz.")) {
+                    String[] partes = k.split("\\.");
+                    Horta h = e.horta(Integer.parseInt(partes[1]));
+                    if (partes[2].equals("tanque")) h.tanque = Double.parseDouble(v);
+                    else if (partes[2].equals("cocho")) h.cocho = Double.parseDouble(v);
+                    else if (partes[2].startsWith("c")) {
+                        String[] c = v.split(";");
+                        Canteiro can = h.canteiros[Integer.parseInt(partes[2].substring(1))];
+                        can.cultura = Cultura.valueOf(c[0]);
+                        can.progresso = Double.parseDouble(c[1]);
+                        can.regado = Boolean.parseBoolean(c[2]);
+                    }
+                }
+            } catch (Exception ignorado) {}
+        }
+        String dia = p.getProperty("missoes.dia");
+        if (dia != null && LocalDate.parse(dia).equals(LocalDate.now())) {
+            for (int i = 0; i < 3; i++) {
+                String v = p.getProperty("missao." + i);
+                if (v == null) continue;
+                try {
+                    String[] c = v.split(";");
+                    Missao m = new Missao();
+                    m.tipo = c[0]; m.alvo = Integer.parseInt(c[1]); m.feito = Integer.parseInt(c[2]);
+                    m.moedas = Integer.parseInt(c[3]); m.xp = Integer.parseInt(c[4]); m.resgatada = Boolean.parseBoolean(c[5]);
+                    e.missoes.add(m);
+                } catch (Exception ignorado) {}
+            }
+        }
+        return e;
+    }
+}

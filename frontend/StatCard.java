@@ -15,7 +15,8 @@ import javax.swing.*;
  */
 public class StatCard extends JPanel {
 
-    private final String rotulo, sub;
+    private final String rotulo;
+    private String sub;
     private final Color cor;
     private final FlatSVGIcon icone;
     private String valorTexto;
@@ -94,6 +95,11 @@ public class StatCard extends JPanel {
         } catch (Exception ex) {
             numerico = false;
         }
+    }
+
+    /** Troca o texto pequeno de baixo. */
+    public void setSub(String s) {
+        if (!java.util.Objects.equals(s, sub)) { sub = s; repaint(); }
     }
 
     public void atualizar(String novoValor) {

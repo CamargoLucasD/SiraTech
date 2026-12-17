@@ -61,6 +61,8 @@ public class HibernateUtil {
                 config.addAnnotatedClass(Vacina.class);
                 config.addAnnotatedClass(HistoricoVet.class);
                 config.addAnnotatedClass(Transacao.class);
+                config.addAnnotatedClass(JogoSave.class);    // jogo: progresso gravado pelo simulador (só leitura)
+                config.addAnnotatedClass(JogoOrdem.class);   // jogo: ordens que o sistema manda para o simulador
 
                 sessionFactory = config.buildSessionFactory();
 

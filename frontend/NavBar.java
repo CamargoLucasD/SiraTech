@@ -12,16 +12,25 @@ public class NavBar extends JPanel {
 
     private static final String[] ABAS = {
         "DASHBOARD","ANIMAIS","BRINCOS","FAZENDAS",
-        "ALERTAS","RELATÓRIOS","SAÚDE","FINANCEIRO","CONFIG"
+        "ALERTAS","RELATÓRIOS","SAÚDE","FINANCEIRO","JOGO","CONFIG"
     };
 
     // Ícones correspondentes a cada aba (mesma ordem de ABAS)
     private static final String[] ABAS_ICONS = {
         "layout","tag","radio","database",
-        "alert-triangle","bar-chart-2","heart","dollar-sign","settings"
+        "alert-triangle","bar-chart-2","heart","dollar-sign","zap","settings"
     };
 
     private final MainFrame mainFrame;
+    private final List<JButton> abas = new ArrayList<>();
+
+    private void ajustarLargura(JPanel esq, JPanel dir) {
+        if (getWidth() <= 0) return;
+        for (int i = 0; i < abas.size(); i++) abas.get(i).setIcon(ico(ABAS_ICONS[i], 13));
+        boolean cabe = esq.getPreferredSize().width + dir.getPreferredSize().width <= getWidth();
+        if (!cabe) for (JButton b : abas) b.setIcon(null);
+        revalidate();
+    }
     private final Backend   backend;
     private       JLabel    lblAlerta;
 
@@ -68,10 +77,10 @@ public class NavBar extends JPanel {
             final int idx = i;
             JButton btn = new Tema.Botao(ABAS[i]);
             btn.setIcon(ico(ABAS_ICONS[i], 13));
-            btn.setIconTextGap(5);
+            btn.setIconTextGap(4);
             btn.setFont(Tema.F_SMALL);
             Tema.semFoco(btn);
-            btn.setBorder(BorderFactory.createEmptyBorder(5, 9, 5, 9));
+            btn.setBorder(BorderFactory.createEmptyBorder(5, 6, 5, 6));
             btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             btn.setHorizontalTextPosition(SwingConstants.RIGHT);
 
@@ -94,10 +103,11 @@ public class NavBar extends JPanel {
             }
             btn.addActionListener(e -> mainFrame.navegarPara(idx));
             esq.add(btn);
+            abas.add(btn);
         }
 
         // Campo de busca global
-        JTextField campoBusca = new JTextField(9);
+        JTextField campoBusca = new JTextField(6);
         campoBusca.setBackground(new Color(18, 32, 20));
         campoBusca.setForeground(Tema.TEXT3);
         campoBusca.setCaretColor(Tema.GREENL);
@@ -224,6 +234,11 @@ public class NavBar extends JPanel {
         dir.add(btnTrocar);
 
         add(dir, BorderLayout.EAST);
+
+        // Janela estreita: as abas perdem o ícone para caber tudo (fazenda e usuário à direita)
+        addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent e) { ajustarLargura(esq, dir); }
+        });
 
         new javax.swing.Timer(5000, e -> atualizarAlertas()).start();
         // Atualiza o sino assim que esta tela aparece
