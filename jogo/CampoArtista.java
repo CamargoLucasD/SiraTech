@@ -65,7 +65,7 @@ public final class CampoArtista {
         for (Campo.Coisa k : c.coisas) {
             if (!perto(vis, k.x(), k.y(), 60)) continue;
             switch (k.tipo()) {
-                case Campo.PEDRA -> pedra(g, k);
+                case Campo.PEDRA -> { if (!k.pedregulho()) pedra(g, k); }
                 case Campo.TOCO -> toco(g, k);
                 case Campo.FENO -> feno(g, k);
                 case Campo.ESPANTALHO -> espantalho(g, k);

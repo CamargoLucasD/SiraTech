@@ -310,7 +310,7 @@ public class JogoScreen extends JPanel {
         for (Map.Entry<String, Integer> it : e.celeiro.entrySet()) {
             String item = it.getKey();
             String preco = "";
-            if (item.equals("LEITE") || isCultura(item)) {
+            if (JogoEstado.vende(item)) {
                 int p = JogoEstado.precoHoje(item);
                 valor += (long) p * it.getValue();
                 preco = p + " moedas cada hoje";
@@ -347,10 +347,6 @@ public class JogoScreen extends JPanel {
 
         revalidate();
         repaint();
-    }
-
-    private static boolean isCultura(String item) {
-        try { JogoEstado.Cultura.valueOf(item); return true; } catch (Exception e) { return false; }
     }
 
     private static String haQuanto(LocalDateTime t) {

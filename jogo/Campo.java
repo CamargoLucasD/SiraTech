@@ -39,7 +39,10 @@ public final class Campo {
     public record Lagoa(Shape forma, double cx, double cy) {}
     public record Casa(double x, double y, double w, double h, long semente) {}
     /** Coisas pequenas: 0 pedra, 1 toco, 2 fardo de feno, 3 espantalho, 4 flores, 5 mato alto, 6 colina (só sombra). */
-    public record Coisa(int tipo, double x, double y, double tam, long semente) {}
+    public record Coisa(int tipo, double x, double y, double tam, long semente) {
+        /** Pedra grande: é um pedregulho que o jogo deixa quebrar (desenhado e bloqueado à parte, no jogo). */
+        public boolean pedregulho() { return tipo == PEDRA && tam >= 17; }
+    }
 
     public static final int PEDRA = 0, TOCO = 1, FENO = 2, ESPANTALHO = 3, FLORES = 4, MATO = 5, COLINA = 6, MOITA = 7;
 
@@ -523,7 +526,7 @@ public final class Campo {
         for (Coisa c : coisas) {
             double s = c.tam();
             switch (c.tipo()) {
-                case PEDRA -> a.add(new Ellipse2D.Double(c.x() - s * 0.8, c.y() - s * 0.45, s * 1.6, s * 0.9));
+                case PEDRA -> { if (!c.pedregulho()) a.add(new Ellipse2D.Double(c.x() - s * 0.8, c.y() - s * 0.45, s * 1.6, s * 0.9)); }
                 case TOCO -> a.add(new Ellipse2D.Double(c.x() - s * 0.7, c.y() - s * 0.4, s * 1.4, s * 0.8));
                 case FENO -> a.add(new Ellipse2D.Double(c.x() - s, c.y() - s * 0.6, s * 2, s * 1.2));
                 default -> { }

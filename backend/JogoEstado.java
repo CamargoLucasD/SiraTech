@@ -78,9 +78,27 @@ public class JogoEstado {
         return atualizadoEm != null && atualizadoEm.isAfter(LocalDateTime.now().minusSeconds(75));
     }
 
+    /** Coisas juntadas no jogo (madeira, pedra, peixes, frutas): nome e preço base — igual ao Jogo.Extra do simulador. */
+    private static final Map<String, Object[]> EXTRAS = new LinkedHashMap<>();
+    static {
+        Object[][] t = {
+            {"MADEIRA", "Madeira", 6}, {"PEDRA", "Pedra", 5}, {"LAMBARI", "Lambari", 8}, {"TILAPIA", "Tilápia", 14},
+            {"TRAIRA", "Traíra", 20}, {"PIAU", "Piau", 16}, {"BAGRE", "Bagre", 18}, {"PACU", "Pacu", 26},
+            {"TUCUNARE", "Tucunaré", 34}, {"DOURADO", "Dourado", 60}, {"AMORA", "Amora", 6}, {"PITANGA", "Pitanga", 7},
+            {"GOIABA", "Goiaba", 8}, {"COGUMELO", "Cogumelo", 10}, {"MEXERICA", "Mexerica", 8}, {"PINHAO", "Pinhão", 9},
+            {"JABUTICABA", "Jabuticaba", 9}, {"FLOR", "Flor do campo", 5}};
+        for (Object[] r : t) EXTRAS.put((String) r[0], new Object[]{r[1], r[2]});
+    }
+
+    /** Este item tem preço no Mercado? */
+    public static boolean vende(String item) {
+        if ("LEITE".equals(item) || EXTRAS.containsKey(item)) return true;
+        try { Cultura.valueOf(item); return true; } catch (Exception e) { return false; }
+    }
+
     /** Mesmo preço do dia que o Mercado do jogo usa. */
     public static int precoHoje(String item) {
-        int base = "LEITE".equals(item) ? 4 : Cultura.valueOf(item).precoVenda;
+        int base = "LEITE".equals(item) ? 4 : EXTRAS.containsKey(item) ? (Integer) EXTRAS.get(item)[1] : Cultura.valueOf(item).precoVenda;
         long semente = LocalDate.now().toEpochDay() * 31 + item.hashCode();
         double variacao = 0.8 + new Random(semente).nextDouble() * 0.4;
         return Math.max(1, (int) Math.round(base * variacao));
@@ -90,6 +108,7 @@ public class JogoEstado {
         if ("LEITE".equals(item)) return "Leite (L)";
         if ("RACAO".equals(item)) return "Ração";
         if (item.startsWith("semente:")) return "Semente de " + nomeItem(item.substring(8)).toLowerCase();
+        if (EXTRAS.containsKey(item)) return (String) EXTRAS.get(item)[0];
         try { return Cultura.valueOf(item).nome; } catch (Exception e) { return item; }
     }
 
