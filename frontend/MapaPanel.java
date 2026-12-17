@@ -533,6 +533,7 @@ public class MapaPanel extends JPanel {
                     Graphics2D g = img.createGraphics();
                     jogo.CenarioArtista.desenharChao(g, 1);
                     g.dispose();
+                    jogo.Estacao.atual().tingir(img);   // grama conforme a estação do ano
                     arvoresMundo = jogo.CenarioArtista.criarArvores(1);
                     chaoMundo = img;
                 }
@@ -971,21 +972,81 @@ public class MapaPanel extends JPanel {
                         Graphics2D g = f.createGraphics();
                         jogo.CenarioArtista.desenharChao(g, 1, false);
                         g.dispose();
+                        jogo.Estacao est = jogo.Estacao.atual();
+                        est.tingir(f);
                         java.awt.image.BufferedImage v = new java.awt.image.BufferedImage(W, H, java.awt.image.BufferedImage.TYPE_INT_RGB);
                         g = v.createGraphics();
                         jogo.MundoArtista.desenharVila(g, 1);
                         g.dispose();
+                        est.tingir(v);
                         java.awt.image.BufferedImage l = new java.awt.image.BufferedImage(W, H, java.awt.image.BufferedImage.TYPE_INT_RGB);
                         g = l.createGraphics();
                         jogo.MundoArtista.desenharTerrenoLivre(g, 1);
                         g.dispose();
-                        loteVila = reduzir(v, W / 4, H / 4);
-                        loteLivre = reduzir(l, W / 4, H / 4);
-                        loteFazenda = reduzir(f, W / 4, H / 4);
+                        est.tingir(l);
+                        // bordas indo para transparente: o lote se mistura com o campo em volta
+                        loteVila = bordaSuave(reduzir(v, W / 4, H / 4), 12);
+                        loteLivre = bordaSuave(reduzir(l, W / 4, H / 4), 22);
+                        loteFazenda = bordaSuave(reduzir(f, W / 4, H / 4), 22);
                     }
                 }
             } finally {
                 preparandoMundo = false;
+                SwingUtilities.invokeLater(this::repaint);
+            }
+        });
+    }
+
+    /** Copia a imagem com as bordas indo para transparente (largura b px). */
+    private static java.awt.image.BufferedImage bordaSuave(java.awt.image.BufferedImage src, int b) {
+        int w = src.getWidth(), h = src.getHeight();
+        java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        int[] linha = new int[w];
+        for (int y = 0; y < h; y++) {
+            src.getRGB(0, y, w, 1, linha, 0, w);
+            int dy = Math.min(y, h - 1 - y);
+            for (int x = 0; x < w; x++) {
+                int d = Math.min(dy, Math.min(x, w - 1 - x));
+                if (d >= b) { linha[x] |= 0xff000000; continue; }
+                double t = d / (double) b;
+                t = t * t * (3 - 2 * t);
+                linha[x] = (linha[x] & 0xffffff) | ((int) (t * 255) << 24);
+            }
+            out.setRGB(0, y, w, 1, linha, 0, w);
+        }
+        return out;
+    }
+
+    /** O campo entre as fazendas (estradas, rio, lavouras, matas), já na cor da estação. Feito por trás. */
+    private static volatile java.awt.image.BufferedImage campoMundo;
+    private static volatile jogo.Campo campoMundoDe;
+    private static volatile boolean preparandoCampo = false;
+    private static final double ESC_CAMPO = 0.125;
+
+    private void prepararCampoMundo(Mundo m) {
+        if (preparandoCampo) return;
+        preparandoCampo = true;
+        Fundo.executar(() -> {
+            try {
+                jogo.Campo c = jogo.Campo.de(m);
+                if (campoMundoDe == c && campoMundo != null) return;
+                jogo.Estacao est = jogo.Estacao.atual();
+                int w = (int) Math.ceil(c.largura * ESC_CAMPO), h = (int) Math.ceil(c.altura * ESC_CAMPO);
+                java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
+                Graphics2D g = img.createGraphics();
+                g.scale(ESC_CAMPO, ESC_CAMPO);
+                jogo.CampoArtista.desenhar(g, c, new Rectangle(0, 0, c.largura, c.altura), est);
+                g.dispose();
+                est.tingir(img);
+                g = img.createGraphics();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.scale(ESC_CAMPO, ESC_CAMPO);
+                for (double[] a : c.arvores) copinha(g, a[0], a[1] - 30, 30, est.paletaCopa((int) a[2]));
+                g.dispose();
+                campoMundo = img;
+                campoMundoDe = c;
+            } finally {
+                preparandoCampo = false;
                 SwingUtilities.invokeLater(this::repaint);
             }
         });
@@ -1027,7 +1088,10 @@ public class MapaPanel extends JPanel {
     private java.awt.image.BufferedImage mundoNaTela(int w, int h) {
         if (loteFazenda == null) { prepararImagensMundo(); return null; }
         Mundo m = mundo;
-        Object chave = List.of(w, h, System.identityHashCode(m));
+        jogo.Campo cp = jogo.Campo.de(m);
+        java.awt.image.BufferedImage campo = campoMundoDe == cp ? campoMundo : null;
+        if (campo == null) prepararCampoMundo(m);
+        Object chave = List.of(w, h, System.identityHashCode(m), System.identityHashCode(campo));
         if (mundoTela != null && chave.equals(mundoTelaChave)) return mundoTela;
         double s = escalaMundoTodo();
         int iw = Math.max(1, (int) Math.round(m.largura() * s)), ih = Math.max(1, (int) Math.round(m.altura() * s));
@@ -1038,7 +1102,9 @@ public class MapaPanel extends JPanel {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.scale(s, s);
-        jogo.MundoArtista.desenharFundo(g, m, new Rectangle(0, 0, m.largura(), m.altura()));
+        if (campo != null) g.drawImage(campo, 0, 0, m.largura(), m.altura(), null);
+        else jogo.MundoArtista.desenharFundo(g, m, new Rectangle(0, 0, m.largura(), m.altura()));
+        jogo.Estacao est = jogo.Estacao.atual();
         List<jogo.CenarioArtista.Arvore> arvF = arvoresBase;
         for (Mundo.Lote l : m.lotes()) {
             java.awt.image.BufferedImage li = l.tipo == Mundo.Tipo.FAZENDA ? loteFazenda : l.tipo == Mundo.Tipo.CIDADE ? loteVila : loteLivre;
@@ -1047,12 +1113,13 @@ public class MapaPanel extends JPanel {
             if (l.espelhoX) { gl.translate(Mundo.LOTE_W, 0); gl.scale(-1, 1); }
             gl.drawImage(li, 0, 0, Mundo.LOTE_W, Mundo.LOTE_H, null);
             gl.dispose();
-            jogo.MundoArtista.desenharBordaLote(g, l);
-            // Árvores vistas de cima (bolinhas de copa)
+            // Árvores vistas de cima (bolinhas de copa, na cor da estação)
             if (l.tipo == Mundo.Tipo.FAZENDA) {
-                for (jogo.CenarioArtista.Arvore a : arvF) copinha(g, l.mx(a.copaX()), l.my(a.copaY()), a.raio());
+                int i = 0;
+                for (jogo.CenarioArtista.Arvore a : arvF) copinha(g, l.mx(a.copaX()), l.my(a.copaY()), a.raio(), est.paletaCopa(i++ * 37 % 100));
             } else if (l.tipo == Mundo.Tipo.CIDADE) {
-                for (int[] p : jogo.MundoArtista.ARVORES_VILA) copinha(g, l.mx(p[0]), l.my(p[1] - 40), 30);
+                int i = 0;
+                for (int[] p : jogo.MundoArtista.ARVORES_VILA) copinha(g, l.mx(p[0]), l.my(p[1] - 40), 30, est.paletaCopa(i++ * 37 % 100));
             }
         }
         g.dispose();
@@ -1061,13 +1128,15 @@ public class MapaPanel extends JPanel {
         return img;
     }
 
-    private static void copinha(Graphics2D g, double x, double y, double r) {
+    private static void copinha(Graphics2D g, double x, double y, double r, Color[] pal) {
         g.setColor(new Color(0, 0, 0, 60));
         g.fill(new java.awt.geom.Ellipse2D.Double(x - r + 6, y - r + 8, r * 2, r * 2));
-        g.setColor(new Color(36, 92, 38));
+        g.setColor(pal[2]);
         g.fill(new java.awt.geom.Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
-        g.setColor(new Color(92, 160, 70));
-        g.fill(new java.awt.geom.Ellipse2D.Double(x - r * 0.7, y - r * 0.8, r * 1.2, r * 1.2));
+        g.setColor(pal[1]);
+        g.fill(new java.awt.geom.Ellipse2D.Double(x - r * 0.85, y - r * 0.9, r * 1.6, r * 1.6));
+        g.setColor(pal[0]);
+        g.fill(new java.awt.geom.Ellipse2D.Double(x - r * 0.6, y - r * 0.75, r * 0.8, r * 0.8));
     }
 
     /** Visão do mundo: todas as fazendas, a Vila, as estradas e os animais de cada fazenda. */

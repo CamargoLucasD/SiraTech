@@ -895,12 +895,8 @@ public final class CenarioArtista {
         for (int[] p : posicoes) {
             double tam = 30 + r.nextInt(22);
             int tipo = r.nextInt(100);
-            // A maioria verde; algumas são ipês amarelos ou roxos
-            Color[] pal;
-            if (tipo < 9)       pal = new Color[]{new Color(255, 236, 110), new Color(232, 186, 40), new Color(160, 110, 20)};
-            else if (tipo < 16) pal = new Color[]{new Color(246, 170, 220), new Color(204, 96, 170), new Color(120, 50, 110)};
-            else if (tipo < 40) pal = new Color[]{new Color(150, 206, 96), new Color(70, 140, 56), new Color(30, 84, 40)};
-            else                pal = new Color[]{new Color(124, 188, 84), new Color(52, 120, 50), new Color(22, 70, 34)};
+            // Cores da copa conforme a estação do ano (ipês no inverno, jacarandás na primavera...)
+            Color[] pal = Estacao.atual().paletaCopa(tipo);
             double raio = tam * 0.78;
             lista.add(new Arvore(p[0], p[1], tam, r.nextDouble() * 6.28,
                 criarCopa(raio, pal, r.nextLong(), escala), raio, escala));

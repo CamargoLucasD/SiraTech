@@ -22,9 +22,9 @@ public final class Mundo {
     public static final int LOTE_W = 1600;
     public static final int LOTE_H = 1200;
     /** Largura da faixa de estrada entre os lotes. */
-    public static final int VAO = 320;
+    public static final int VAO = 1200;   // campo aberto entre os lotes (estradas, rio, lavouras, pastos, bosques)
     /** Borda de mato em volta do mundo. */
-    public static final int MARGEM = 240;
+    public static final int MARGEM = 800;
 
     /** Cerca de cada fazenda, em coordenadas locais do lote. */
     public static final int AREA_X1 = 200, AREA_Y1 = 200, AREA_X2 = 1400, AREA_Y2 = 1000;
