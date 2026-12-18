@@ -116,12 +116,13 @@ public final class MundoArtista {
         int mw = m.largura(), mh = m.altura();
         double meia = LARG_ESTRADA / 2.0;
         List<Double> xs = new ArrayList<>(), ys = new ArrayList<>();
-        xs.add(Mundo.MARGEM / 2.0);
-        for (int c = 1; c < m.colunas(); c++) xs.add(Mundo.MARGEM + c * (double) (W + Mundo.VAO) - Mundo.VAO / 2.0);
-        xs.add(mw - Mundo.MARGEM / 2.0);
-        ys.add(Mundo.MARGEM / 2.0);
-        for (int r = 1; r < m.linhas(); r++) ys.add(Mundo.MARGEM + r * (double) (H + Mundo.VAO) - Mundo.VAO / 2.0);
-        ys.add(mh - Mundo.MARGEM / 2.0);
+        double an = Mundo.ANEL;   // etapa 9: o mundo de antes fica dentro do anel de regiões
+        xs.add(an + Mundo.MARGEM / 2.0);
+        for (int c = 1; c < m.colunas(); c++) xs.add(an + Mundo.MARGEM + c * (double) (W + Mundo.VAO) - Mundo.VAO / 2.0);
+        xs.add(mw - an - Mundo.MARGEM / 2.0);
+        ys.add(an + Mundo.MARGEM / 2.0);
+        for (int r = 1; r < m.linhas(); r++) ys.add(an + Mundo.MARGEM + r * (double) (H + Mundo.VAO) - Mundo.VAO / 2.0);
+        ys.add(mh - an - Mundo.MARGEM / 2.0);
         double x1 = xs.get(0) - meia, x2 = xs.get(xs.size() - 1) + meia;
         double y1 = ys.get(0) - meia, y2 = ys.get(ys.size() - 1) + meia;
         for (double y : ys) l.add(new Trecho(new Rectangle2D.Double(x1, y - meia, x2 - x1, LARG_ESTRADA), true, true));

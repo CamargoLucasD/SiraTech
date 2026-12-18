@@ -119,7 +119,10 @@ public class JogoEstado {
             {"PONTA_FLECHA", "Ponta de flecha", 90}, {"CACO_VASO", "Caco de vaso de barro", 70}, {"ESPORA", "Espora antiga", 80},
             {"MOEDA_ANTIGA", "Moeda do Império", 150}, {"FOSSIL", "Fóssil de concha", 220}, {"ESTATUETA", "Estatueta de pedra-sabão", 420},
             {"PAO_QUEIJO", "Pão de queijo", 150}, {"MOQUECA", "Moqueca de peixe", 190}, {"DOCE_ABOBORA", "Doce de abóbora", 130},
-            {"VITAMINA", "Vitamina de abacate", 120}, {"BOLO_LARANJA", "Bolo de laranja", 170}, {"SORVETE_MANGA", "Sorvete de manga", 150}};
+            {"VITAMINA", "Vitamina de abacate", 120}, {"BOLO_LARANJA", "Bolo de laranja", 170}, {"SORVETE_MANGA", "Sorvete de manga", 150},
+            // etapa 9: o que só tem nas regiões novas (mata, cerrado e lago grande)
+            {"ARACA", "Araçá", 12}, {"PEQUI", "Pequi", 18}, {"FLOR_CERRADO", "Canela-de-ema", 30}, {"MADEIRA_NOBRE", "Madeira nobre", 40},
+            {"TAMBAQUI", "Tambaqui", 38}, {"CORVINA", "Corvina", 24}, {"PIRARUCU", "Pirarucu", 180}};
         for (Object[] r : t) EXTRAS.put((String) r[0], new Object[]{r[1], r[2]});
     }
 
@@ -170,6 +173,8 @@ public class JogoEstado {
             e.jogadorX = Double.parseDouble(p.getProperty("jogador.x", "NaN"));
             e.jogadorY = Double.parseDouble(p.getProperty("jogador.y", "NaN"));
             e.jogadorLugar = p.getProperty("jogador.lugar", "");
+            // etapa 9: save de antes do anel de regiões (versão 1): o mundo foi empurrado ANEL para dentro
+            if ("1".equals(p.getProperty("versao", "1")) && !Double.isNaN(e.jogadorX)) { e.jogadorX += Mundo.ANEL; e.jogadorY += Mundo.ANEL; }
         } catch (Exception ex) { e.jogadorX = e.jogadorY = Double.NaN; }
         for (String k : p.stringPropertyNames()) {
             try {

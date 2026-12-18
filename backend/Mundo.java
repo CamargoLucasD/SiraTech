@@ -25,6 +25,12 @@ public final class Mundo {
     public static final int VAO = 1200;   // campo aberto entre os lotes (estradas, rio, lavouras, pastos, bosques)
     /** Borda de mato em volta do mundo. */
     public static final int MARGEM = 800;
+    /**
+     * Etapa 9: anel de regiões em volta do mundo antigo (mata ao norte, lago a leste, serra ao sul,
+     * cerrado a oeste). Tudo de antes fica igual, só deslocado de ANEL para a direita e para baixo.
+     * Save antigo (versão 1) soma ANEL na posição do fazendeiro e do cavalo ao abrir.
+     */
+    public static final int ANEL = 2000;
 
     /** Cerca de cada fazenda, em coordenadas locais do lote. */
     public static final int AREA_X1 = 200, AREA_Y1 = 200, AREA_X2 = 1400, AREA_Y2 = 1000;
@@ -43,8 +49,8 @@ public final class Mundo {
 
         Lote(int indice, int col, int lin, Tipo tipo, Fazenda fazenda, boolean espelhoX) {
             this.indice = indice; this.col = col; this.lin = lin;
-            this.x0 = MARGEM + col * (double) (LOTE_W + VAO);
-            this.y0 = MARGEM + lin * (double) (LOTE_H + VAO);
+            this.x0 = ANEL + MARGEM + col * (double) (LOTE_W + VAO);
+            this.y0 = ANEL + MARGEM + lin * (double) (LOTE_H + VAO);
             this.tipo = tipo; this.fazenda = fazenda; this.espelhoX = espelhoX;
         }
 
@@ -157,8 +163,11 @@ public final class Mundo {
     public List<Lote> lotes() { return lotes; }
     public int colunas() { return cols; }
     public int linhas() { return linhas; }
-    public int largura() { return 2 * MARGEM + cols * LOTE_W + (cols - 1) * VAO; }
-    public int altura()  { return 2 * MARGEM + linhas * LOTE_H + (linhas - 1) * VAO; }
+    public int largura() { return 2 * ANEL + larguraDentro(); }
+    public int altura()  { return 2 * ANEL + alturaDentro(); }
+    /** Tamanho do mundo de antes (sem o anel de regiões). */
+    public int larguraDentro() { return 2 * MARGEM + cols * LOTE_W + (cols - 1) * VAO; }
+    public int alturaDentro()  { return 2 * MARGEM + linhas * LOTE_H + (linhas - 1) * VAO; }
 
     public List<Lote> fazendas() {
         return lotes.stream().filter(l -> l.tipo == Tipo.FAZENDA).toList();

@@ -45,6 +45,18 @@ public final class Campo {
     }
 
     public static final int PEDRA = 0, TOCO = 1, FENO = 2, ESPANTALHO = 3, FLORES = 4, MATO = 5, COLINA = 6, MOITA = 7;
+    /** Etapa 9: cupinzeiro (cerrado), rochedo (serra) e folhas secas (chão da mata, só enfeite). */
+    public static final int CUPIM = 8, ROCHA = 9, FOLHAS = 10;
+
+    /** Etapa 9: as quatro regiões do anel em volta do mundo antigo. */
+    public enum Regiao {
+        MATA("Mata fechada", "madeira nobre, araçá e cogumelos · veados"),
+        LAGO("Lago grande", "peixes grandes no píer · capivaras"),
+        SERRA("Serra", "pedras com minério e o mirante"),
+        CERRADO("Cerrado", "pequi, canela-de-ema e mel do mato · seriemas");
+        public final String nome, desc;
+        Regiao(String nome, String desc) { this.nome = nome; this.desc = desc; }
+    }
 
     // ── Planta ────────────────────────────────────────────────────────────────
     public final Mundo mundo;
@@ -62,20 +74,45 @@ public final class Campo {
     /** Mata fechada na borda do mundo (não dá para entrar). */
     public Shape mata;
 
+    // ── Etapa 9: o anel de regiões ────────────────────────────────────────────
+    /** Retângulo de cada região (coordenadas do mundo). */
+    public final java.util.EnumMap<Regiao, Rectangle2D> regioes = new java.util.EnumMap<>(Regiao.class);
+    /** Ponto de parada de cada região (clareira no fim da estrada). */
+    public final java.util.EnumMap<Regiao, double[]> paradas = new java.util.EnumMap<>(Regiao.class);
+    /** Lago grande (a leste) e o píer de madeira que entra nele. */
+    public Shape lagoGrande;
+    public final List<Rectangle2D> piers = new ArrayList<>();
+    /** Mirante da serra (de onde se vê tudo) e a colmeia do mato no cerrado: {x, y}. */
+    public double[] mirante, colmeia;
+    /** Tamanho do mundo de antes e o deslocamento (o anel). */
+    public final int largDentro, altDentro, anel;
+
     /** Formas das estradas (onde se pode pisar com certeza, junto com as pontes). */
     private final List<Shape> formasEstradas = new ArrayList<>();
 
     private static final int CEL = 100;
     private boolean[][] ocupado;           // grade de 100 px para espalhar as coisas sem encavalar
-    private final int gw, gh;
+    private int gw, gh;
+    /** Tamanho usado ao montar: primeiro o mundo de antes (igual ao que era), depois o mundo inteiro. */
+    private int gW, gH;
 
     private Campo(Mundo m) {
         this.mundo = m;
         this.largura = m.largura();
         this.altura = m.altura();
-        this.gw = (largura + CEL - 1) / CEL;
-        this.gh = (altura + CEL - 1) / CEL;
+        this.largDentro = m.larguraDentro();
+        this.altDentro = m.alturaDentro();
+        this.anel = Mundo.ANEL;
+        this.gW = largDentro;
+        this.gH = altDentro;
+        this.gw = (gW + CEL - 1) / CEL;
+        this.gh = (gH + CEL - 1) / CEL;
     }
+
+    // Lotes nas coordenadas do mundo de antes (sem o anel): a montagem do miolo fica igual à de sempre
+    private double x0(Mundo.Lote l) { return l.x0 - anel; }
+    private double y0(Mundo.Lote l) { return l.y0 - anel; }
+    private double mx(Mundo.Lote l, double lx) { return l.mx(lx) - anel; }
 
     private static Campo cache;
 
@@ -116,15 +153,16 @@ public final class Campo {
     }
 
     private void montar() {
-        Random r = new Random(7919L * mundo.lotes().size() + 31L * largura + altura);
+        // 1. O miolo: o mundo de antes, montado exatamente como sempre (mesma semente, mesmo tamanho)...
+        Random r = new Random(7919L * mundo.lotes().size() + 31L * gW + gH);
         ocupado = new boolean[gh][gw];
         // Lotes e a borda do mundo não recebem nada
-        for (Mundo.Lote l : mundo.lotes()) marcar(new Rectangle2D.Double(l.x0 - 40, l.y0 - 40, Mundo.LOTE_W + 80, Mundo.LOTE_H + 80));
+        for (Mundo.Lote l : mundo.lotes()) marcar(new Rectangle2D.Double(x0(l) - 40, y0(l) - 40, Mundo.LOTE_W + 80, Mundo.LOTE_H + 80));
         int borda = 330;
-        marcar(new Rectangle2D.Double(0, 0, largura, borda));
-        marcar(new Rectangle2D.Double(0, altura - borda, largura, borda));
-        marcar(new Rectangle2D.Double(0, 0, borda, altura));
-        marcar(new Rectangle2D.Double(largura - borda, 0, borda, altura));
+        marcar(new Rectangle2D.Double(0, 0, gW, borda));
+        marcar(new Rectangle2D.Double(0, gH - borda, gW, borda));
+        marcar(new Rectangle2D.Double(0, 0, borda, gH));
+        marcar(new Rectangle2D.Double(gW - borda, 0, borda, gH));
 
         montarMata(r);
         montarEstradas();
@@ -141,11 +179,14 @@ public final class Campo {
         montarCasas(r);
         montarBosques(r);
         montarCoisas(r);
+        // 2. ...depois empurrado para dentro do anel, e 3. as regiões novas em volta
+        deslocar(anel);
+        montarAnel(new Random(424243L + mundo.lotes().size()));
     }
 
     // ── Mata da borda ─────────────────────────────────────────────────────────
     private void montarMata(Random r) {
-        Area fora = new Area(new Rectangle2D.Double(-200, -200, largura + 400, altura + 400));
+        Area fora = new Area(new Rectangle2D.Double(-200, -200, gW + 400, gH + 400));
         Path2D dentro = new Path2D.Double();
         int passos = 240;
         for (int i = 0; i <= passos; i++) {
@@ -161,7 +202,9 @@ public final class Campo {
     }
 
     /** Ponto do contorno do mundo (t = 0..1) e a direção para dentro. */
-    private double[] perimetro(double t) {
+    private double[] perimetro(double t) { return perimetro(t, gW, gH); }
+
+    private static double[] perimetro(double t, double largura, double altura) {
         double total = 2.0 * (largura + altura), d = t * total;
         if (d < largura) return new double[]{d, 0, 0, 1};
         d -= largura;
@@ -176,7 +219,7 @@ public final class Campo {
     private void montarEstradas() {
         int cols = mundo.colunas(), lins = mundo.linhas();
         // As estradas principais atravessam o mundo de mata a mata (somem dentro da mata da borda)
-        double xa = 120, xb = largura - 120, ya = 120, yb = altura - 120;
+        double xa = 120, xb = gW - 120, ya = 120, yb = gH - 120;
         for (int l = 1; l < lins; l++) {
             Path2D p = new Path2D.Double();
             for (double x = xa; x <= xb; x += 20) {
@@ -198,22 +241,22 @@ public final class Campo {
             if (lote.tipo == Mundo.Tipo.LIVRE) continue;
             boolean vila = lote.tipo == Mundo.Tipo.CIDADE;
             double larg = vila ? 70 : 48;
-            double yE = lote.y0 + 504;
+            double yE = y0(lote) + 504;
             // esquerda e direita (só para dentro do mundo: na borda é mata)
             if (lote.col > 0)
-                estradas.add(new Estrada(ramal(lote.x0 + 100, yE, xEstrada(lote.col, yE), yE, true), larg, false));
+                estradas.add(new Estrada(ramal(x0(lote) + 100, yE, xEstrada(lote.col, yE), yE, true), larg, false));
             if (lote.col < cols - 1)
-                estradas.add(new Estrada(ramal(lote.x0 + Mundo.LOTE_W - 100, yE, xEstrada(lote.col + 1, yE), yE, true), larg, false));
+                estradas.add(new Estrada(ramal(x0(lote) + Mundo.LOTE_W - 100, yE, xEstrada(lote.col + 1, yE), yE, true), larg, false));
             // em cima (e embaixo na Vila)
-            double xC = vila ? lote.x0 + 800 : lote.mx(664);
+            double xC = vila ? x0(lote) + 800 : mx(lote, 664);
             if (lote.lin > 0)
-                estradas.add(new Estrada(ramal(xC, lote.y0 + (vila ? 60 : 100), xC, yEstrada(lote.lin, xC), false), vila ? 70 : 46, false));
+                estradas.add(new Estrada(ramal(xC, y0(lote) + (vila ? 60 : 100), xC, yEstrada(lote.lin, xC), false), vila ? 70 : 46, false));
             if (vila && lote.lin < lins - 1)
-                estradas.add(new Estrada(ramal(xC, lote.y0 + Mundo.LOTE_H - 60, xC, yEstrada(lote.lin + 1, xC), false), 70, false));
+                estradas.add(new Estrada(ramal(xC, y0(lote) + Mundo.LOTE_H - 60, xC, yEstrada(lote.lin + 1, xC), false), 70, false));
             // porteira de baixo das fazendas
             if (!vila && lote.lin < lins - 1) {
-                double xB = lote.mx(620);
-                estradas.add(new Estrada(ramal(xB, lote.y0 + Mundo.LOTE_H - 100, xB, yEstrada(lote.lin + 1, xB), false), 40, false));
+                double xB = mx(lote, 620);
+                estradas.add(new Estrada(ramal(xB, y0(lote) + Mundo.LOTE_H - 100, xB, yEstrada(lote.lin + 1, xB), false), 40, false));
             }
         }
         for (Estrada e : estradas)
@@ -243,7 +286,7 @@ public final class Campo {
         if (colunaRio() < 0) return;
         Path2D p = new Path2D.Double();
         List<double[]> dir = new ArrayList<>();
-        for (double y = -60; y <= altura + 60; y += 16) {
+        for (double y = -60; y <= gH + 60; y += 16) {
             double x = xRio(y), w = larguraRio(y) / 2;
             if (y == -60) p.moveTo(x - w, y); else p.lineTo(x - w, y);
             dir.add(new double[]{x + w, y});
@@ -321,7 +364,7 @@ public final class Campo {
         for (int t = 0; t < n * 500 && out.size() < n; t++) {
             double w = wMin + r.nextInt(wMax - wMin + 1), h = hMin + r.nextInt(hMax - hMin + 1);
             if (r.nextBoolean()) { double tmp = w; w = h; h = tmp; }   // em pé ou deitado, o que couber
-            double x = r.nextDouble() * (largura - w), y = r.nextDouble() * (altura - h);
+            double x = r.nextDouble() * (gW - w), y = r.nextDouble() * (gH - h);
             x = Math.round(x / CEL) * CEL; y = Math.round(y / CEL) * CEL;
             Rectangle2D rr = new Rectangle2D.Double(x, y, w, h);
             if (!livre(new Rectangle2D.Double(x - folga, y - folga, w + folga * 2, h + folga * 2))) continue;
@@ -433,8 +476,8 @@ public final class Campo {
             double cx = 0, cy = 0;
             boolean achou = false;
             for (int t = 0; t < 200 && !achou; t++) {
-                cx = 260 + r.nextDouble() * (largura - 520);
-                cy = 260 + r.nextDouble() * (altura - 520);
+                cx = 260 + r.nextDouble() * (gW - 520);
+                cy = 260 + r.nextDouble() * (gH - 520);
                 achou = livre(cx, cy);
             }
             if (!achou) continue;
@@ -450,7 +493,7 @@ public final class Campo {
         }
         // Árvores soltas pelo campo
         for (int t = 0; t < 6000; t++) {
-            double x = r.nextDouble() * largura, y = r.nextDouble() * altura;
+            double x = r.nextDouble() * gW, y = r.nextDouble() * gH;
             if (r.nextDouble() > 0.12 || !livre(x, y) || !livre(x + 40, y) || !livre(x - 40, y)) continue;
             if (pertoDeArvore(x, y, 90)) continue;
             arvores.add(new double[]{x, y, r.nextInt(100)});
@@ -473,8 +516,9 @@ public final class Campo {
         return false;
     }
 
-    private boolean naAgua(double x, double y) {
+    boolean naAgua(double x, double y) {
         if (rio != null && rio.contains(x, y)) return true;
+        if (lagoGrande != null && lagoGrande.contains(x, y)) return true;
         for (Lagoa l : lagoas) if (l.forma().contains(x, y)) return true;
         return false;
     }
@@ -482,10 +526,10 @@ public final class Campo {
     private void montarCoisas(Random r) {
         // colinas: só uma sombra suave no chão
         for (int i = 0; i < Math.max(6, mundo.lotes().size() * 2); i++)
-            coisas.add(new Coisa(COLINA, r.nextDouble() * largura, r.nextDouble() * altura, 260 + r.nextDouble() * 320, r.nextLong()));
+            coisas.add(new Coisa(COLINA, r.nextDouble() * gW, r.nextDouble() * gH, 260 + r.nextDouble() * 320, r.nextLong()));
         // pedras, tocos, flores e mato alto nos lugares livres
         for (int t = 0; t < 7000; t++) {
-            double x = 250 + r.nextDouble() * (largura - 500), y = 250 + r.nextDouble() * (altura - 500);
+            double x = 250 + r.nextDouble() * (gW - 500), y = 250 + r.nextDouble() * (gH - 500);
             if (!livre(x, y) || naAgua(x, y)) continue;
             double s = r.nextDouble();
             int tipo = s < 0.04 ? PEDRA : s < 0.07 ? TOCO : s < 0.32 ? MOITA : s < 0.62 ? FLORES : MATO;
@@ -507,6 +551,383 @@ public final class Campo {
     }
 
     // ══════════════════════════════════════════════════════════════════════════
+    // Etapa 9: o anel de regiões
+    // ══════════════════════════════════════════════════════════════════════════
+
+    /** Empurra tudo o que foi montado (no mundo de antes) para o lugar certo no mundo grande. */
+    private void deslocar(double d) {
+        AffineTransform t = AffineTransform.getTranslateInstance(d, d);
+        List<Estrada> es = new ArrayList<>(estradas);
+        estradas.clear();
+        for (Estrada e : es) estradas.add(new Estrada(new Path2D.Double(e.caminho(), t), e.largura(), e.principal()));
+        List<Ponte> ps = new ArrayList<>(pontes);
+        pontes.clear();
+        for (Ponte p : ps) pontes.add(new Ponte(p.cx() + d, p.cy() + d, p.angulo(), p.comprimento(), p.largura()));
+        if (rio != null) rio = new Path2D.Double(rio, t);
+        List<Lagoa> ls = new ArrayList<>(lagoas);
+        lagoas.clear();
+        for (Lagoa l : ls) lagoas.add(new Lagoa(new Path2D.Double(l.forma(), t), l.cx() + d, l.cy() + d));
+        List<Lavoura> lv = new ArrayList<>(lavouras);
+        lavouras.clear();
+        for (Lavoura l : lv) lavouras.add(new Lavoura(mover(l.r(), d), l.cultura(), l.deitada(), l.semente()));
+        List<Pasto> pa = new ArrayList<>(pastos);
+        pastos.clear();
+        for (Pasto p : pa) pastos.add(new Pasto(mover(p.r(), d), p.ladoPorteira(), p.posPorteira(), p.semente()));
+        List<Casa> cs = new ArrayList<>(casas);
+        casas.clear();
+        for (Casa c : cs) casas.add(new Casa(c.x() + d, c.y() + d, c.w(), c.h(), c.semente()));
+        List<Coisa> co = new ArrayList<>(coisas);
+        coisas.clear();
+        for (Coisa c : co) coisas.add(new Coisa(c.tipo(), c.x() + d, c.y() + d, c.tam(), c.semente()));
+        for (double[] a : arvores) { a[0] += d; a[1] += d; }
+        if (mata != null) mata = new Area(mata).createTransformedArea(t);
+        formasEstradas.clear();
+    }
+
+    private static Rectangle2D mover(Rectangle2D r, double d) {
+        return new Rectangle2D.Double(r.getX() + d, r.getY() + d, r.getWidth(), r.getHeight());
+    }
+
+    /** Em que região do anel fica o ponto (null = mundo de antes ou mata fechada). */
+    public Regiao regiaoEm(double x, double y) {
+        for (var e : regioes.entrySet()) if (e.getValue().contains(x, y)) return e.getKey();
+        return null;
+    }
+
+    /** Quanto as estradas principais entram em cada região (múltiplo de 20: os pontos de dentro ficam iguais). */
+    private static final int ENTRA_OESTE = 1400, ENTRA_LESTE = 640, ENTRA_NORTE = 1400, ENTRA_SUL = 1400;
+
+    private void montarAnel(Random r) {
+        double a = anel, iw = largDentro, ih = altDentro;
+        regioes.put(Regiao.MATA, new Rectangle2D.Double(a, 0, iw, a));
+        regioes.put(Regiao.SERRA, new Rectangle2D.Double(a, a + ih, iw, a));
+        regioes.put(Regiao.CERRADO, new Rectangle2D.Double(0, a, a, ih));
+        regioes.put(Regiao.LAGO, new Rectangle2D.Double(a + iw, a, a, ih));
+
+        // Grade de ocupação nova, do mundo inteiro: o miolo e as bordas não recebem nada
+        gW = largura; gH = altura;
+        gw = (gW + CEL - 1) / CEL; gh = (gH + CEL - 1) / CEL;
+        ocupado = new boolean[gh][gw];
+        marcar(new Rectangle2D.Double(a - 260, a - 260, iw + 520, ih + 520));
+        int borda = 300;
+        marcar(new Rectangle2D.Double(0, 0, gW, borda));
+        marcar(new Rectangle2D.Double(0, gH - borda, gW, borda));
+        marcar(new Rectangle2D.Double(0, 0, borda, gH));
+        marcar(new Rectangle2D.Double(gW - borda, 0, borda, gH));
+        for (double[] c : new double[][]{{0, 0}, {a + iw, 0}, {0, a + ih}, {a + iw, a + ih}})
+            marcar(new Rectangle2D.Double(c[0] - 120, c[1] - 120, a + 240, a + 240));
+
+        // 1. Rio mais comprido: atravessa a mata e a serra (o pedaço de dentro fica igual)
+        if (colunaRio() >= 0) {
+            Path2D p = new Path2D.Double();
+            List<double[]> dir = new ArrayList<>();
+            for (double y = -a - 60; y <= ih + a + 60; y += 16) {
+                double x = xRio(y), w = larguraRio(y) / 2;
+                if (y == -a - 60) p.moveTo(x - w + a, y + a); else p.lineTo(x - w + a, y + a);
+                dir.add(new double[]{x + w + a, y + a});
+            }
+            for (int i = dir.size() - 1; i >= 0; i--) p.lineTo(dir.get(i)[0], dir.get(i)[1]);
+            p.closePath();
+            rio = p;
+        }
+
+        // 2. Estradas principais entram nas regiões e acabam numa clareira (o ponto de parada)
+        List<Path2D> novos = new ArrayList<>();   // pedaços novos de caminho (para as pontes e para abrir a mata)
+        List<double[]> pontasN = new ArrayList<>(), pontasS = new ArrayList<>();
+        int cols = mundo.colunas(), lins = mundo.linhas(), k = 0;
+        for (int l = 1; l < lins; l++, k++) {
+            Path2D p = new Path2D.Double();
+            for (double x = 120 - ENTRA_OESTE; x <= iw - 120 + ENTRA_LESTE; x += 20) {
+                double y = yEstrada(l, x);
+                if (x == 120 - ENTRA_OESTE) p.moveTo(x + a, y + a); else p.lineTo(x + a, y + a);
+            }
+            estradas.set(k, new Estrada(p, 64, true));
+            if (l == 1) {
+                double xo = 120 - ENTRA_OESTE, xl = iw - 120 + ENTRA_LESTE;
+                paradas.put(Regiao.CERRADO, new double[]{xo + a + 40, yEstrada(l, xo) + a});
+                paradas.put(Regiao.LAGO, new double[]{xl + a - 40, yEstrada(l, xl) + a});
+            }
+            novos.add(p);
+        }
+        for (int c = 1; c < cols; c++, k++) {
+            Path2D p = new Path2D.Double();
+            for (double y = 120 - ENTRA_NORTE; y <= ih - 120 + ENTRA_SUL; y += 20) {
+                double x = xEstrada(c, y);
+                if (y == 120 - ENTRA_NORTE) p.moveTo(x + a, y + a); else p.lineTo(x + a, y + a);
+            }
+            estradas.set(k, new Estrada(p, 64, true));
+            double yn = 120 - ENTRA_NORTE, ys = ih - 120 + ENTRA_SUL;
+            pontasN.add(new double[]{xEstrada(c, yn) + a, yn + a + 40});
+            pontasS.add(new double[]{xEstrada(c, ys) + a, ys + a - 40});
+            novos.add(p);
+        }
+        // Mundo pequeno (sem estrada de um lado): uma trilha até o lote mais perto
+        if (!paradas.containsKey(Regiao.CERRADO)) trilhaReserva(Regiao.CERRADO, novos);
+        if (!paradas.containsKey(Regiao.LAGO)) trilhaReserva(Regiao.LAGO, novos);
+        if (pontasN.isEmpty()) pontasN.add(trilhaReserva(Regiao.MATA, novos));
+        if (pontasS.isEmpty()) pontasS.add(trilhaReserva(Regiao.SERRA, novos));
+        paradas.putIfAbsent(Regiao.MATA, pontasN.get(0));
+        paradas.putIfAbsent(Regiao.SERRA, pontasS.get(0));
+        // Trilhas ligando as pontas das estradas (dá para passear pela mata e pela serra);
+        // se o rio corta a região, a trilha atravessa numa ponte até uma clareira do outro lado
+        List<double[]> trilhaN = new ArrayList<>(pontasN), trilhaS = new ArrayList<>(pontasS);
+        if (colunaRio() >= 0) {
+            double[] un = trilhaN.get(trilhaN.size() - 1), us = trilhaS.get(trilhaS.size() - 1);
+            double xrn = xRio(un[1] - a) + a, xrs = xRio(us[1] - a) + a;
+            if (xrn > un[0]) trilhaN.add(new double[]{Math.min(a + iw - 500, xrn + 700), un[1] + 60});
+            if (xrs > us[0]) trilhaS.add(new double[]{Math.min(a + iw - 500, xrs + 700), us[1] - 60});
+            for (List<double[]> t : List.of(trilhaN, trilhaS)) {
+                double[] f = t.get(t.size() - 1);
+                if (!t.equals(pontasN) && !t.equals(pontasS)) marcar(new Ellipse2D.Double(f[0] - 170, f[1] - 140, 340, 280));
+            }
+        }
+        trilhaEntre(trilhaN, 110, novos);
+        trilhaEntre(trilhaS, -110, novos);
+
+        // 3. Lago grande, com areia e um píer de madeira de frente para a estrada
+        Rectangle2D rl = regioes.get(Regiao.LAGO);
+        double[] pl = paradas.get(Regiao.LAGO);
+        double lcx = rl.getX() + 1240, lcy = rl.getCenterY(), lrw = 560, lrh = ih * 0.34;
+        Path2D lago = new Path2D.Double();
+        double f1 = r.nextDouble() * 6, f2 = r.nextDouble() * 6;
+        for (int i = 0; i <= 90; i++) {
+            double ang = i * Math.PI * 2 / 90;
+            double q = 1 + 0.07 * Math.sin(3 * ang + f1) + 0.05 * Math.sin(7 * ang + f2);
+            double x = lcx + Math.cos(ang) * lrw * q, y = lcy + Math.sin(ang) * lrh * q;
+            if (i == 0) lago.moveTo(x, y); else lago.lineTo(x, y);
+        }
+        lago.closePath();
+        lagoGrande = lago;
+        double margem = lcx;
+        while (margem > rl.getX() && lago.contains(margem, pl[1])) margem -= 4;
+        piers.add(new Rectangle2D.Double(margem - 40, pl[1] - 17, 320, 34));
+        marcar(new BasicStroke(160).createStrokedShape(lago));
+        marcarForma(lago);
+        marcar(new Rectangle2D.Double(margem - 60, pl[1] - 60, 360, 120));
+
+        // Estradas, rio e clareiras ficam livres
+        for (Path2D p : novos) marcar(new BasicStroke(130).createStrokedShape(p));
+        if (rio != null) marcar(new BasicStroke(110).createStrokedShape(rio));
+        for (double[] p : paradas.values()) marcar(new Ellipse2D.Double(p[0] - 170, p[1] - 150, 340, 300));
+
+        // 4. Mirante (na serra, um pouco abaixo da trilha) e colmeia do mato (no cerrado, perto da clareira)
+        double[] ps = pontasS.size() > 1 ? new double[]{(pontasS.get(0)[0] + pontasS.get(1)[0]) / 2, (pontasS.get(0)[1] + pontasS.get(1)[1]) / 2} : pontasS.get(0);
+        mirante = new double[]{ps[0], Math.min(gH - 420, ps[1] + 250)};
+        Path2D sobe = new Path2D.Double();
+        sobe.moveTo(ps[0], ps[1] - 30);
+        sobe.curveTo(ps[0] + 40, ps[1] + 60, mirante[0] - 40, mirante[1] - 80, mirante[0], mirante[1]);
+        estradas.add(new Estrada(sobe, 36, false));
+        novos.add(sobe);
+        marcar(new Ellipse2D.Double(mirante[0] - 140, mirante[1] - 140, 280, 240));
+        marcar(new BasicStroke(90).createStrokedShape(sobe));
+        double[] pc = paradas.get(Regiao.CERRADO);
+        colmeia = new double[]{pc[0] + 230, pc[1] - 170};
+        marcar(new Ellipse2D.Double(colmeia[0] - 70, colmeia[1] - 70, 140, 120));
+
+        // 5. Pontes onde os caminhos novos cruzam o rio
+        if (rio != null) for (Path2D p : novos) pontesEm(p, novos.indexOf(p) < cols - 1 + lins - 1 ? 64 : 40);
+
+        // 6. Mata: borda de fora, cantos fechados e o que já era; abre passagem nos caminhos novos
+        Area m = mata == null ? new Area() : new Area(mata);
+        m.add(bordaDeFora());
+        for (double[] c : new double[][]{{0, 0}, {a + iw, 0}, {0, a + ih}, {a + iw, a + ih}}) m.add(canto(c[0], c[1], a, r));
+        Area dentroDoMiolo = new Area(new Rectangle2D.Double(a + 480, a + 480, iw - 960, ih - 960));
+        for (Path2D p : novos) {
+            Area corredor = new Area(new BasicStroke(170, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND).createStrokedShape(p));
+            corredor.subtract(dentroDoMiolo);
+            m.subtract(corredor);
+        }
+        for (double[] p : paradas.values()) m.subtract(new Area(new Ellipse2D.Double(p[0] - 190, p[1] - 160, 380, 320)));
+        for (List<double[]> t : List.of(trilhaN, trilhaS)) {   // clareira do outro lado do rio
+            double[] f = t.get(t.size() - 1);
+            m.subtract(new Area(new Ellipse2D.Double(f[0] - 190, f[1] - 160, 380, 320)));
+        }
+        mata = m;
+
+        // 7. O que tem em cada região
+        regiaoMata(r);
+        regiaoCerrado(r);
+        regiaoSerra(r);
+        regiaoLago(r);
+
+        for (Estrada e : estradas)
+            formasEstradas.add(new BasicStroke((float) e.largura(), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND).createStrokedShape(e.caminho()));
+    }
+
+    /** Mundo com 0 ou 1 fazenda: não tem estrada daquele lado; abre uma trilha do lote mais perto até a região. */
+    private double[] trilhaReserva(Regiao g, List<Path2D> novos) {
+        Rectangle2D rg = regioes.get(g);
+        Mundo.Lote melhor = null;
+        double md = Double.MAX_VALUE;
+        for (Mundo.Lote l : mundo.lotes()) {
+            double d = Math.hypot(l.centroX() - rg.getCenterX(), l.centroY() - rg.getCenterY());
+            if (d < md) { md = d; melhor = l; }
+        }
+        double sx, sy, ex, ey;
+        switch (g) {
+            case CERRADO -> { sx = melhor.x0 + 60; sy = melhor.y0 + 505; ex = 720; ey = sy; }
+            case LAGO -> { sx = melhor.x0 + Mundo.LOTE_W - 60; sy = melhor.y0 + 505; ex = rg.getX() + 520; ey = sy; }
+            case MATA -> { sx = melhor.centroX(); sy = melhor.y0 + 60; ex = sx; ey = 720; }
+            default -> { sx = melhor.centroX(); sy = melhor.y0 + Mundo.LOTE_H - 60; ex = sx; ey = altura - 720; }
+        }
+        Path2D p = ramal(sx, sy, ex, ey, g == Regiao.CERRADO || g == Regiao.LAGO);
+        estradas.add(new Estrada(p, 48, false));
+        novos.add(p);
+        double[] fim = {ex, ey};
+        paradas.put(g, fim);
+        return fim;
+    }
+
+    /** Trilha de terra ligando as pontas (em curva, para baixo ou para cima conforme "barriga"). */
+    private void trilhaEntre(List<double[]> pontas, double barriga, List<Path2D> novos) {
+        for (int i = 0; i + 1 < pontas.size(); i++) {
+            double[] p = pontas.get(i), q = pontas.get(i + 1);
+            Path2D t = new Path2D.Double();
+            t.moveTo(p[0], p[1]);
+            double d = q[0] - p[0];
+            t.curveTo(p[0] + d * 0.3, p[1] + barriga, q[0] - d * 0.3, q[1] - barriga * 0.6, q[0], q[1]);
+            estradas.add(new Estrada(t, 40, false));
+            novos.add(t);
+        }
+    }
+
+    /** Ponte em cada trecho do caminho que passa por cima do rio. */
+    private void pontesEm(Path2D caminho, double largura) {
+        List<double[]> pts = amostrar(caminho, 6);
+        int i = 0;
+        while (i < pts.size()) {
+            double[] p0 = pts.get(i);
+            boolean dentroDoMiolo = p0[0] > anel && p0[0] < anel + largDentro && p0[1] > anel && p0[1] < anel + altDentro;
+            if (dentroDoMiolo || !rio.contains(p0[0], p0[1])) { i++; continue; }
+            int j = i;
+            while (j + 1 < pts.size() && rio.contains(pts.get(j + 1)[0], pts.get(j + 1)[1])) j++;
+            double[] pa = pts.get(Math.max(0, i - 1)), pb = pts.get(Math.min(pts.size() - 1, j + 1));
+            double ang = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]);
+            double comp = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) + 46;
+            pontes.add(new Ponte((pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, ang, comp, largura + 18));
+            i = j + 1;
+        }
+    }
+
+    /** Mata fechada na beira do mundo grande. */
+    private Area bordaDeFora() {
+        Area fora = new Area(new Rectangle2D.Double(-200, -200, largura + 400, altura + 400));
+        Path2D dentro = new Path2D.Double();
+        int passos = 480;
+        for (int i = 0; i <= passos; i++) {
+            double t = i / (double) passos;
+            double[] p = perimetro(t, largura, altura);
+            double fundo = 250 + 70 * Math.sin(t * 131) + 34 * Math.sin(t * 337 + 1);
+            double x = p[0] + p[2] * fundo, y = p[1] + p[3] * fundo;
+            if (i == 0) dentro.moveTo(x, y); else dentro.lineTo(x, y);
+        }
+        dentro.closePath();
+        fora.subtract(new Area(dentro));
+        return fora;
+    }
+
+    /** Canto do anel: mata fechada, com a beirada recortada em bolas. */
+    private static Area canto(double x, double y, double lado, Random r) {
+        Area c = new Area(new Rectangle2D.Double(x - 40, y - 40, lado + 80, lado + 80));
+        for (int i = 0; i < 40; i++) {
+            double t = r.nextDouble(), rr = 70 + r.nextDouble() * 90;
+            double[][] beiras = {{x + t * lado, y - 40}, {x + t * lado, y + lado + 40}, {x - 40, y + t * lado}, {x + lado + 40, y + t * lado}};
+            double[] b = beiras[i % 4];
+            c.add(new Area(new Ellipse2D.Double(b[0] - rr, b[1] - rr, rr * 2, rr * 2)));
+        }
+        return c;
+    }
+
+    /** Pontos de uma grade com tremida dentro da região (só onde está livre). */
+    private List<double[]> grade(Rectangle2D area, double passo, double tremida, Random r) {
+        List<double[]> out = new ArrayList<>();
+        for (double y = area.getY() + passo / 2; y < area.getMaxY(); y += passo)
+            for (double x = area.getX() + passo / 2; x < area.getMaxX(); x += passo) {
+                double px = x + (r.nextDouble() - 0.5) * tremida, py = y + (r.nextDouble() - 0.5) * tremida;
+                if (area.contains(px, py) && livre(px, py)) out.add(new double[]{px, py});
+            }
+        return out;
+    }
+
+    /** Pontos soltos ao acaso dentro da região (só onde está livre). */
+    private List<double[]> soltos(Rectangle2D area, int n, Random r) {
+        List<double[]> out = new ArrayList<>();
+        for (int t = 0; t < n * 6 && out.size() < n; t++) {
+            double x = area.getX() + r.nextDouble() * area.getWidth(), y = area.getY() + r.nextDouble() * area.getHeight();
+            if (livre(x, y) && !naAgua(x, y)) out.add(new double[]{x, y});
+        }
+        return out;
+    }
+
+    private boolean pertoDeEstrada(double x, double y, double d) {
+        for (Estrada e : estradas) {
+            Rectangle2D b = e.caminho().getBounds2D();
+            if (x < b.getX() - d || x > b.getMaxX() + d || y < b.getY() - d || y > b.getMaxY() + d) continue;
+            for (double[] p : amostrar(e.caminho(), 30)) if (Math.abs(p[0] - x) < d && Math.abs(p[1] - y) < d) return true;
+        }
+        return false;
+    }
+
+    /** Mata (norte): árvores altas bem juntas, folhas no chão, moitas de araçá e cogumelos nas sombras. */
+    private void regiaoMata(Random r) {
+        Rectangle2D g = regioes.get(Regiao.MATA);
+        for (int i = 0; i < 3; i++) {   // clareiras
+            double cx = g.getX() + 500 + r.nextDouble() * (g.getWidth() - 1000), cy = g.getY() + 600 + r.nextDouble() * (g.getHeight() - 1100);
+            if (!livre(cx, cy)) continue;
+            marcar(new Ellipse2D.Double(cx - 170, cy - 130, 340, 260));
+            for (int f = 0; f < 10; f++) coisas.add(new Coisa(FLORES, cx + (r.nextDouble() - 0.5) * 260, cy + (r.nextDouble() - 0.5) * 180, 18 + r.nextDouble() * 20, r.nextLong()));
+        }
+        for (double[] p : grade(g, 82, 46, r)) arvores.add(new double[]{p[0], p[1], 1000 + r.nextInt(100)});
+        for (double[] p : soltos(g, 2600, r)) coisas.add(new Coisa(FOLHAS, p[0], p[1], 14 + r.nextDouble() * 14, r.nextLong()));
+        for (double[] p : soltos(g, 900, r)) coisas.add(new Coisa(MOITA, p[0], p[1] + 20, 12 + r.nextDouble() * 12, r.nextLong()));
+        for (double[] p : soltos(g, 600, r)) coisas.add(new Coisa(FLORES, p[0] + 20, p[1] + 26, 14 + r.nextDouble() * 12, r.nextLong()));
+        for (double[] p : soltos(g, 70, r)) coisas.add(new Coisa(TOCO, p[0] + 30, p[1] + 20, 9 + r.nextDouble() * 6, r.nextLong()));
+    }
+
+    /** Cerrado (oeste): capim dourado, árvores tortas espaçadas, cupinzeiros, pequizeiros e canela-de-ema. */
+    private void regiaoCerrado(Random r) {
+        Rectangle2D g = regioes.get(Regiao.CERRADO);
+        for (double[] p : grade(g, 230, 150, r)) arvores.add(new double[]{p[0], p[1], 2000 + r.nextInt(100)});
+        for (double[] p : soltos(g, 46, r)) {
+            if (pertoDeEstrada(p[0], p[1], 70)) continue;
+            coisas.add(new Coisa(CUPIM, p[0], p[1], 15 + r.nextDouble() * 12, r.nextLong()));
+            marcar(new Rectangle2D.Double(p[0] - 40, p[1] - 40, 80, 80));
+        }
+        for (double[] p : soltos(g, 1800, r)) coisas.add(new Coisa(MATO, p[0], p[1], 20 + r.nextDouble() * 26, r.nextLong()));
+        for (double[] p : soltos(g, 420, r)) coisas.add(new Coisa(MOITA, p[0], p[1], 13 + r.nextDouble() * 12, r.nextLong()));
+        for (double[] p : soltos(g, 900, r)) coisas.add(new Coisa(FLORES, p[0], p[1], 16 + r.nextDouble() * 20, r.nextLong()));
+    }
+
+    /** Serra (sul): rochedos, cascalho e pedregulhos que às vezes têm minério. */
+    private void regiaoSerra(Random r) {
+        Rectangle2D g = regioes.get(Regiao.SERRA);
+        for (double[] p : soltos(g, 80, r)) {
+            if (pertoDeEstrada(p[0], p[1], 110)) continue;
+            double tam = 50 + r.nextDouble() * 70;
+            coisas.add(new Coisa(ROCHA, p[0], p[1], tam, r.nextLong()));
+            marcar(new Rectangle2D.Double(p[0] - tam - 30, p[1] - tam * 0.6 - 30, tam * 2 + 60, tam * 1.2 + 60));
+        }
+        for (double[] p : soltos(g, 160, r)) {
+            if (pertoDeEstrada(p[0], p[1], 60)) continue;
+            coisas.add(new Coisa(PEDRA, p[0], p[1], 17 + r.nextDouble() * 9, r.nextLong()));   // pedregulho (picareta)
+            marcar(new Rectangle2D.Double(p[0] - 30, p[1] - 30, 60, 60));
+        }
+        for (double[] p : soltos(g, 420, r)) coisas.add(new Coisa(PEDRA, p[0], p[1], 6 + r.nextDouble() * 8, r.nextLong()));
+        for (double[] p : soltos(g, 700, r)) coisas.add(new Coisa(MATO, p[0], p[1], 16 + r.nextDouble() * 20, r.nextLong()));
+        for (double[] p : soltos(g, 160, r)) coisas.add(new Coisa(FLORES, p[0], p[1], 14 + r.nextDouble() * 14, r.nextLong()));
+        for (double[] p : grade(g, 380, 260, r)) if (r.nextDouble() < 0.55) arvores.add(new double[]{p[0], p[1], r.nextInt(100)});
+    }
+
+    /** Lago grande (leste): margem de areia, árvores em volta, moitas e capim. */
+    private void regiaoLago(Random r) {
+        Rectangle2D g = regioes.get(Regiao.LAGO);
+        for (double[] p : grade(g, 170, 110, r)) if (r.nextDouble() < 0.55) arvores.add(new double[]{p[0], p[1], r.nextInt(100)});
+        for (double[] p : soltos(g, 700, r)) coisas.add(new Coisa(MATO, p[0], p[1], 18 + r.nextDouble() * 24, r.nextLong()));
+        for (double[] p : soltos(g, 300, r)) coisas.add(new Coisa(MOITA, p[0], p[1], 12 + r.nextDouble() * 12, r.nextLong()));
+        for (double[] p : soltos(g, 400, r)) coisas.add(new Coisa(FLORES, p[0], p[1], 16 + r.nextDouble() * 20, r.nextLong()));
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
     // Por onde se anda
     // ══════════════════════════════════════════════════════════════════════════
 
@@ -523,12 +944,16 @@ public final class Campo {
         for (Lavoura l : lavouras) a.add(new RoundRectangle2D.Double(l.r().getX() + 6, l.r().getY() + 6, l.r().getWidth() - 12, l.r().getHeight() - 12, 20, 20));
         for (Pasto p : pastos) a.add(cercaDoPasto(p));
         for (Casa c : casas) a.add(new Rectangle2D.Double(c.x(), c.y() + 18, c.w(), c.h() - 18));
+        if (lagoGrande != null) a.add(lagoGrande);
+        if (colmeia != null) a.add(new Ellipse2D.Double(colmeia[0] - 16, colmeia[1] - 8, 32, 14));
         for (Coisa c : coisas) {
             double s = c.tam();
             switch (c.tipo()) {
                 case PEDRA -> { if (!c.pedregulho()) a.add(new Ellipse2D.Double(c.x() - s * 0.8, c.y() - s * 0.45, s * 1.6, s * 0.9)); }
                 case TOCO -> a.add(new Ellipse2D.Double(c.x() - s * 0.7, c.y() - s * 0.4, s * 1.4, s * 0.8));
                 case FENO -> a.add(new Ellipse2D.Double(c.x() - s, c.y() - s * 0.6, s * 2, s * 1.2));
+                case CUPIM -> a.add(new Ellipse2D.Double(c.x() - s * 0.9, c.y() - s * 0.5, s * 1.8, s));
+                case ROCHA -> a.add(new Ellipse2D.Double(c.x() - s, c.y() - s * 0.55, s * 2, s * 1.0));
                 default -> { }
             }
         }
@@ -582,6 +1007,7 @@ public final class Campo {
         g.setColor(java.awt.Color.BLACK);
         for (Shape s : formasEstradas) g.fill(s);
         for (Ponte p : pontes) g.fill(p.forma());
+        for (Rectangle2D p : piers) g.fill(p);
         g.dispose();
         grade = ((DataBufferByte) img.getRaster().getDataBuffer()).getData();
         linhaBytes = (gcw + 7) / 8;
@@ -599,6 +1025,7 @@ public final class Campo {
     public boolean naEstrada(double wx, double wy) {
         for (Shape s : formasEstradas) if (s.getBounds2D().contains(wx, wy) && s.contains(wx, wy)) return true;
         for (Ponte p : pontes) if (p.forma().contains(wx, wy)) return true;
+        for (Rectangle2D p : piers) if (p.contains(wx, wy)) return true;
         return false;
     }
 }

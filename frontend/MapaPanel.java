@@ -1041,7 +1041,7 @@ public class MapaPanel extends JPanel {
                 g = img.createGraphics();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g.scale(ESC_CAMPO, ESC_CAMPO);
-                for (double[] a : c.arvores) copinha(g, a[0], a[1] - 30, 30, est.paletaCopa((int) a[2]));
+                for (double[] a : c.arvores) copinha(g, a[0], a[1] - 30, 30, est.paletaCopa((int) a[2] % 100));
                 g.dispose();
                 campoMundo = img;
                 campoMundoDe = c;

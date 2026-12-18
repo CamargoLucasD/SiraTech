@@ -48,7 +48,9 @@ public final class CampoArtista {
         g.drawImage(var, 0, 0, c.largura, c.altura, null);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, interp == null ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : interp);
 
+        chaoDasRegioes(g, c, vis);
         for (Campo.Coisa k : c.coisas) if (k.tipo() == Campo.COLINA && perto(vis, k.x(), k.y(), k.tam() * 1.3)) colina(g, k);
+        for (Campo.Coisa k : c.coisas) if (k.tipo() == Campo.FOLHAS && perto(vis, k.x(), k.y(), 40)) folhas(g, k);
         for (Campo.Coisa k : c.coisas) if (k.tipo() == Campo.MATO && perto(vis, k.x(), k.y(), 40)) mato(g, k);
         for (Campo.Coisa k : c.coisas) if (k.tipo() == Campo.FLORES && perto(vis, k.x(), k.y(), 40)) flores(g, k, est);
 
@@ -57,22 +59,28 @@ public final class CampoArtista {
 
         for (Campo.Lagoa l : c.lagoas) if (l.forma().getBounds2D().intersects(expandir(vis, 60))) lagoa(g, l);
         if (c.rio != null && c.rio.intersects(expandir(vis, 60))) rio(g, c.rio, vis);
+        lagoGrande(g, c, vis);
 
         estradas(g, c, vis);
         for (Campo.Ponte p : c.pontes) if (perto(vis, p.cx(), p.cy(), p.comprimento())) ponte(g, p);
+        for (Rectangle2D p : c.piers) if (p.intersects(expandir(vis, 120))) pier(g, p);
 
         for (Campo.Pasto p : c.pastos) if (p.r().intersects(expandir(vis, 60))) pastoCerca(g, p);
         for (Campo.Coisa k : c.coisas) {
-            if (!perto(vis, k.x(), k.y(), 60)) continue;
+            if (!perto(vis, k.x(), k.y(), k.tipo() == Campo.ROCHA ? k.tam() * 1.3 : k.tipo() == Campo.CUPIM ? 90 : 60)) continue;
             switch (k.tipo()) {
                 case Campo.PEDRA -> { if (!k.pedregulho()) pedra(g, k); }
                 case Campo.TOCO -> toco(g, k);
                 case Campo.FENO -> feno(g, k);
                 case Campo.ESPANTALHO -> espantalho(g, k);
                 case Campo.MOITA -> moita(g, k);
+                case Campo.CUPIM -> cupim(g, k);
+                case Campo.ROCHA -> rocha(g, k);
                 default -> { }
             }
         }
+        if (c.mirante != null && perto(vis, c.mirante[0], c.mirante[1], 160)) mirante(g, c.mirante);
+        if (c.colmeia != null && perto(vis, c.colmeia[0], c.colmeia[1], 90)) colmeia(g, c.colmeia);
         for (Campo.Casa k : c.casas) if (perto(vis, k.x() + k.w() / 2, k.y() + k.h() / 2, 160)) casa(g, k);
 
         mata(g, c, vis);
@@ -630,6 +638,293 @@ public final class CampoArtista {
     }
 
     // ══════════════════════════════════════════════════════════════════════════
+    // Etapa 9: as regiões do anel
+    // ══════════════════════════════════════════════════════════════════════════
+
+    /** Número "ao acaso" fixo para a célula (i, j): o mesmo em qualquer azulejo. */
+    private static double h(long i, long j, int s) {
+        long x = i * 73856093L ^ j * 19349663L ^ s * 83492791L;
+        x ^= (x >>> 13); x *= 0x5bd1e995L; x ^= (x >>> 15);
+        return (x & 0xffffff) / (double) 0x1000000;
+    }
+
+    /** Chão de cada região: folhas da mata, capim dourado do cerrado, cascalho da serra. */
+    private static void chaoDasRegioes(Graphics2D g, Campo c, Rectangle2D vis) {
+        for (var e : c.regioes.entrySet()) {
+            Rectangle2D r = e.getValue();
+            if (!r.intersects(vis)) continue;
+            Rectangle2D a = r.createIntersection(expandir(vis, 40));
+            Shape clip0 = g.getClip();
+            g.clip(r);
+            switch (e.getKey()) {
+                case MATA -> {
+                    g.setColor(new Color(22, 58, 28, 150));
+                    g.fill(a);
+                    int p = 36;
+                    for (long j = (long) Math.floor(a.getY() / p); j * p < a.getMaxY(); j++)
+                        for (long i = (long) Math.floor(a.getX() / p); i * p < a.getMaxX(); i++) {
+                            double q = h(i, j, 1);
+                            if (q > 0.55) continue;
+                            double x = i * p + h(i, j, 2) * p, y = j * p + h(i, j, 3) * p;
+                            int k = (int) (q * 100) % 4;
+                            g.setColor(k == 0 ? new Color(120, 86, 40, 150) : k == 1 ? new Color(150, 110, 50, 130) : k == 2 ? new Color(70, 100, 40, 140) : new Color(96, 70, 34, 140));
+                            g.fill(new Ellipse2D.Double(x - 3, y - 1.5, 6 + q * 4, 3 + q * 2));
+                        }
+                }
+                case CERRADO -> {
+                    g.setColor(new Color(212, 178, 84, 120));
+                    g.fill(a);
+                    g.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    int p = 26;
+                    for (long j = (long) Math.floor(a.getY() / p); j * p < a.getMaxY(); j++)
+                        for (long i = (long) Math.floor(a.getX() / p); i * p < a.getMaxX(); i++) {
+                            double q = h(i, j, 4);
+                            if (q > 0.6) continue;
+                            double x = i * p + h(i, j, 5) * p, y = j * p + h(i, j, 6) * p;
+                            g.setColor(q < 0.2 ? new Color(160, 130, 50, 160) : new Color(232, 204, 110, 150));
+                            g.draw(new Line2D.Double(x, y, x - 3 + q * 6, y - 7));
+                            g.draw(new Line2D.Double(x + 2, y, x + 4, y - 6));
+                        }
+                    g.setStroke(new BasicStroke(1f));
+                }
+                case SERRA -> {
+                    g.setColor(new Color(150, 128, 96, 150));
+                    g.fill(a);
+                    int p = 30;
+                    for (long j = (long) Math.floor(a.getY() / p); j * p < a.getMaxY(); j++)
+                        for (long i = (long) Math.floor(a.getX() / p); i * p < a.getMaxX(); i++) {
+                            double q = h(i, j, 7);
+                            double x = i * p + h(i, j, 8) * p, y = j * p + h(i, j, 9) * p;
+                            if (q < 0.18) {   // laje de pedra aparecendo
+                                g.setColor(new Color(128, 122, 112, 120));
+                                g.fill(new Ellipse2D.Double(x - 14, y - 6, 28 + q * 40, 12 + q * 16));
+                            } else if (q < 0.7) {   // cascalho
+                                g.setColor(q < 0.45 ? new Color(110, 100, 88, 170) : new Color(186, 176, 160, 160));
+                                g.fill(new Ellipse2D.Double(x, y, 3 + q * 3, 2 + q * 2));
+                            }
+                        }
+                }
+                case LAGO -> { }
+            }
+            g.setClip(clip0);
+        }
+    }
+
+    /** O lago grande: areia em volta, água funda no meio, ondinhas e vitórias-régias. */
+    private static void lagoGrande(Graphics2D g, Campo c, Rectangle2D vis) {
+        Shape f = c.lagoGrande;
+        if (f == null || !f.getBounds2D().intersects(expandir(vis, 160))) return;
+        g.setStroke(new BasicStroke(130f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(AREIA.getRed(), AREIA.getGreen(), AREIA.getBlue(), 120));
+        g.draw(f);
+        g.setStroke(new BasicStroke(70f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(214, 192, 140));
+        g.draw(f);
+        g.setStroke(new BasicStroke(22f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(150, 128, 86, 220));
+        g.draw(f);
+        Rectangle2D b = f.getBounds2D();
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(b.getCenterX(), b.getCenterY()), (float) (Math.max(b.getWidth(), b.getHeight()) * 0.5),
+            new float[]{0f, 0.75f, 1f}, new Color[]{new Color(18, 66, 130), AGUA_FUN, AGUA_RASA}));
+        g.fill(f);
+        Shape clip0 = g.getClip();
+        g.clip(f);
+        g.setColor(new Color(255, 255, 255, 70));
+        g.setStroke(new BasicStroke(2f));
+        int p = 70;
+        for (long j = (long) Math.floor(vis.getY() / p); j * p < vis.getMaxY(); j++)
+            for (long i = (long) Math.floor(vis.getX() / p); i * p < vis.getMaxX(); i++) {
+                double q = h(i, j, 11);
+                double x = i * p + h(i, j, 12) * p, y = j * p + h(i, j, 13) * p;
+                if (q < 0.5) g.draw(new Arc2D.Double(x - 14, y - 4, 28, 8, 20, 140, Arc2D.OPEN));
+                else if (q > 0.97) {   // vitória-régia
+                    g.setColor(new Color(70, 150, 70));
+                    g.fill(new Arc2D.Double(x - 12, y - 8, 24, 16, 30, 320, Arc2D.PIE));
+                    g.setColor(new Color(255, 255, 255, 70));
+                }
+            }
+        g.setClip(clip0);
+        Random r = new Random(9);
+        for (int i = 0; i < 90; i++) {
+            double ang = r.nextDouble() * Math.PI * 2;
+            double x = b.getCenterX() + Math.cos(ang) * b.getWidth() * 0.5, y = b.getCenterY() + Math.sin(ang) * b.getHeight() * 0.5;
+            if (perto(vis, x, y, 40)) taboa(g, x, y, r);
+        }
+    }
+
+    /** Píer de tábuas entrando no lago, com estacas e uma canoa amarrada. */
+    private static void pier(Graphics2D g, Rectangle2D p) {
+        double x = p.getX(), y = p.getY(), w = p.getWidth(), hh = p.getHeight();
+        g.setColor(new Color(0, 0, 0, 70));
+        g.fill(new Rectangle2D.Double(x + 4, y + 8, w, hh));
+        for (double sx = x + 20; sx < x + w; sx += 60) {
+            g.setColor(MADEIRA_E);
+            g.fill(new Rectangle2D.Double(sx - 3, y + hh - 2, 6, 12));
+            g.fill(new Rectangle2D.Double(sx - 3, y - 6, 6, 8));
+        }
+        g.setColor(MADEIRA);
+        g.fill(new Rectangle2D.Double(x, y, w, hh));
+        g.setStroke(new BasicStroke(1.2f));
+        for (double sx = x + 8; sx < x + w; sx += 12) {
+            g.setColor(MADEIRA_E);
+            g.draw(new Line2D.Double(sx, y, sx, y + hh));
+            g.setColor(new Color(MADEIRA_C.getRed(), MADEIRA_C.getGreen(), MADEIRA_C.getBlue(), 110));
+            g.draw(new Line2D.Double(sx + 2, y, sx + 2, y + hh));
+        }
+        // canoa amarrada do lado de baixo, na ponta
+        double cx = x + w - 70, cy = y + hh + 26;
+        g.setColor(new Color(0, 0, 0, 60));
+        g.fill(new Ellipse2D.Double(cx - 46, cy - 6, 96, 22));
+        g.setColor(new Color(150, 84, 44));
+        g.fill(new Ellipse2D.Double(cx - 48, cy - 13, 96, 24));
+        g.setColor(new Color(96, 54, 28));
+        g.fill(new Ellipse2D.Double(cx - 40, cy - 8, 80, 14));
+        g.setColor(new Color(176, 110, 60));
+        g.fill(new Rectangle2D.Double(cx - 18, cy - 9, 5, 16));
+        g.fill(new Rectangle2D.Double(cx + 14, cy - 9, 5, 16));
+        g.setColor(new Color(220, 200, 150));
+        g.setStroke(new BasicStroke(1f));
+        g.draw(new QuadCurve2D.Double(cx + 30, cy - 6, cx + 40, y + hh + 4, x + w - 20, y + hh - 4));
+    }
+
+    /** Cupinzeiro: monte de barro vermelho, alto e cheio de furinhos. */
+    private static void cupim(Graphics2D g, Campo.Coisa k) {
+        double s = k.tam(), x = k.x(), y = k.y();
+        Random r = new Random(k.semente());
+        g.setColor(new Color(0, 0, 0, 70));
+        g.fill(new Ellipse2D.Double(x - s + 4, y - s * 0.3 + 3, s * 2.1, s * 0.8));
+        Path2D p = new Path2D.Double();
+        p.moveTo(x - s, y);
+        p.curveTo(x - s * 0.9, y - s * 1.2, x - s * 0.4, y - s * 2.4, x - s * 0.1, y - s * 2.6);
+        p.curveTo(x + s * 0.3, y - s * 2.3, x + s * 0.5, y - s * 1.6, x + s * 0.55, y - s * 1.4);
+        p.curveTo(x + s * 0.9, y - s * 1.2, x + s, y - s * 0.5, x + s, y);
+        p.closePath();
+        g.setPaint(new GradientPaint((float) (x - s), (float) (y - s), new Color(206, 128, 82), (float) (x + s), (float) y, new Color(140, 76, 44)));
+        g.fill(p);
+        g.setColor(new Color(110, 60, 34));
+        g.setStroke(new BasicStroke(1f));
+        g.draw(p);
+        for (int i = 0; i < 6; i++) {
+            g.setColor(new Color(80, 40, 22, 160));
+            g.fill(new Ellipse2D.Double(x - s * 0.6 + r.nextDouble() * s * 1.1, y - s * 2 + r.nextDouble() * s * 1.8, 2.4, 2));
+        }
+        g.setColor(new Color(110, 140, 60, 140));
+        g.fill(new Ellipse2D.Double(x - s * 0.8, y - s * 0.25, s * 0.5, s * 0.25));
+    }
+
+    /** Rochedo da serra: blocos de pedra empilhados com musgo. */
+    private static void rocha(Graphics2D g, Campo.Coisa k) {
+        double s = k.tam(), x = k.x(), y = k.y();
+        Random r = new Random(k.semente());
+        g.setColor(new Color(0, 0, 0, 70));
+        g.fill(new Ellipse2D.Double(x - s * 1.05 + 8, y - s * 0.45 + 8, s * 2.2, s * 1.0));
+        int n = 3 + r.nextInt(3);
+        double[][] blocos = new double[n][];
+        for (int i = 0; i < n; i++) {
+            double bx = x + (r.nextDouble() - 0.5) * s * 1.1, by = y - s * 0.2 - r.nextDouble() * s * 0.5;
+            blocos[i] = new double[]{bx, by, s * (0.45 + r.nextDouble() * 0.35)};
+        }
+        java.util.Arrays.sort(blocos, (p1, p2) -> Double.compare(p1[1], p2[1]));
+        for (double[] b : blocos) {
+            Path2D p = new Path2D.Double();
+            Random rb = new Random((long) (b[0] * 13 + b[1]));
+            for (int i = 0; i < 7; i++) {
+                double ang = i * Math.PI * 2 / 7, rr = b[2] * (0.8 + rb.nextDouble() * 0.3);
+                double px = b[0] + Math.cos(ang) * rr, py = b[1] + Math.sin(ang) * rr * 0.75;
+                if (i == 0) p.moveTo(px, py); else p.lineTo(px, py);
+            }
+            p.closePath();
+            g.setPaint(new GradientPaint((float) (b[0] - b[2]), (float) (b[1] - b[2]), new Color(190, 184, 172), (float) (b[0] + b[2]), (float) (b[1] + b[2] * 0.6), new Color(102, 96, 88)));
+            g.fill(p);
+            g.setColor(new Color(76, 72, 66));
+            g.setStroke(new BasicStroke(1.2f));
+            g.draw(p);
+            g.setColor(new Color(255, 255, 255, 50));
+            g.draw(new Line2D.Double(b[0] - b[2] * 0.5, b[1] - b[2] * 0.4, b[0] + b[2] * 0.1, b[1] - b[2] * 0.55));
+            g.setColor(new Color(96, 130, 64, 150));
+            g.fill(new Ellipse2D.Double(b[0] - b[2] * 0.6, b[1] - b[2] * 0.7, b[2] * 0.6, b[2] * 0.22));
+        }
+    }
+
+    /** Folhas secas no chão da mata. */
+    private static void folhas(Graphics2D g, Campo.Coisa k) {
+        Random r = new Random(k.semente());
+        double s = k.tam();
+        for (int i = 0; i < 5; i++) {
+            double x = k.x() + (r.nextDouble() - 0.5) * s * 2, y = k.y() + (r.nextDouble() - 0.5) * s;
+            g.setColor(r.nextBoolean() ? new Color(166, 112, 50, 200) : new Color(130, 96, 44, 200));
+            AffineTransform t0 = g.getTransform();
+            g.rotate(r.nextDouble() * Math.PI, x, y);
+            g.fill(new Ellipse2D.Double(x - 4, y - 2, 8, 4));
+            g.setTransform(t0);
+        }
+    }
+
+    /** Mirante da serra: deque de madeira em cima das pedras, com corrimão e luneta. */
+    private static void mirante(Graphics2D g, double[] m) {
+        double x = m[0], y = m[1];
+        g.setColor(new Color(0, 0, 0, 70));
+        g.fill(new Ellipse2D.Double(x - 120, y - 40, 250, 110));
+        g.setPaint(new GradientPaint((float) (x - 110), (float) (y - 60), new Color(180, 174, 160), (float) (x + 110), (float) (y + 50), new Color(100, 94, 86)));
+        g.fill(new Ellipse2D.Double(x - 118, y - 56, 236, 110));
+        g.setColor(new Color(76, 72, 66));
+        g.setStroke(new BasicStroke(1.4f));
+        g.draw(new Ellipse2D.Double(x - 118, y - 56, 236, 110));
+        // deque
+        g.setColor(MADEIRA);
+        g.fill(new RoundRectangle2D.Double(x - 80, y - 40, 160, 70, 10, 10));
+        g.setStroke(new BasicStroke(1.1f));
+        g.setColor(MADEIRA_E);
+        for (double sx = x - 74; sx < x + 80; sx += 12) g.draw(new Line2D.Double(sx, y - 40, sx, y + 30));
+        // corrimão do lado de baixo (de frente para a vista)
+        g.setStroke(new BasicStroke(3f));
+        g.setColor(MADEIRA_E);
+        g.draw(new Line2D.Double(x - 80, y + 24, x + 80, y + 24));
+        g.draw(new Line2D.Double(x - 80, y - 40, x - 80, y + 24));
+        g.draw(new Line2D.Double(x + 80, y - 40, x + 80, y + 24));
+        for (double sx = x - 80; sx <= x + 80; sx += 32) { g.setColor(MADEIRA_E); g.fill(new Rectangle2D.Double(sx - 3, y + 16, 6, 14)); }
+        // luneta
+        g.setColor(new Color(60, 60, 66));
+        g.setStroke(new BasicStroke(2f));
+        g.draw(new Line2D.Double(x + 40, y + 8, x + 34, y - 10));
+        g.draw(new Line2D.Double(x + 40, y + 8, x + 46, y - 10));
+        g.setColor(new Color(180, 150, 70));
+        AffineTransform t0 = g.getTransform();
+        g.rotate(-0.4, x + 40, y - 12);
+        g.fill(new RoundRectangle2D.Double(x + 26, y - 17, 30, 9, 4, 4));
+        g.setTransform(t0);
+        // placa
+        g.setColor(new Color(150, 104, 58));
+        g.fill(new RoundRectangle2D.Double(x - 60, y - 34, 56, 16, 5, 5));
+        g.setColor(new Color(250, 236, 200));
+        g.setFont(new Font("SansSerif", Font.BOLD, 9));
+        g.drawString("MIRANTE", (float) (x - 56), (float) (y - 22.5));
+    }
+
+    /** Colmeia do mato: tronco oco com abelhas e o mel escorrendo. */
+    private static void colmeia(Graphics2D g, double[] m) {
+        double x = m[0], y = m[1];
+        g.setColor(new Color(0, 0, 0, 70));
+        g.fill(new Ellipse2D.Double(x - 22, y - 6, 48, 14));
+        g.setColor(new Color(96, 66, 40));
+        g.fill(new RoundRectangle2D.Double(x - 16, y - 58, 32, 60, 10, 10));
+        g.setColor(new Color(126, 90, 56));
+        g.fill(new RoundRectangle2D.Double(x - 16, y - 58, 10, 60, 6, 6));
+        g.setColor(new Color(150, 110, 70));
+        g.fill(new Ellipse2D.Double(x - 16, y - 64, 32, 12));
+        g.setColor(new Color(60, 36, 20));
+        g.fill(new Ellipse2D.Double(x - 7, y - 40, 14, 12));
+        g.setColor(new Color(240, 170, 40));
+        g.fill(new RoundRectangle2D.Double(x - 4, y - 31, 5, 14, 4, 4));
+        g.setColor(new Color(250, 210, 80));
+        for (double[] p : new double[][]{{-20, -48}, {22, -36}, {-12, -70}, {14, -62}, {26, -56}}) {
+            g.fill(new Ellipse2D.Double(x + p[0] - 2, y + p[1] - 1.5, 4, 3));
+            g.setColor(new Color(40, 30, 10)); g.fill(new Rectangle2D.Double(x + p[0] - 0.5, y + p[1] - 1.5, 1, 3));
+            g.setColor(new Color(250, 210, 80));
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
     // Mata fechada da borda
     // ══════════════════════════════════════════════════════════════════════════
 
@@ -640,10 +935,20 @@ public final class CampoArtista {
         if (mataDe == c) return mataBolas;
         List<double[]> l = new ArrayList<>();
         Random r = new Random(17);
+        // A mata é uma forma enorme: pinta numa imagem pequena (1 px = 8 px) e consulta ela, bem mais rápido
+        int q = 8, mw = (c.largura + 160) / q + 1, mh = (c.altura + 160) / q + 1;
+        java.awt.image.BufferedImage mascara = new java.awt.image.BufferedImage(mw, mh, java.awt.image.BufferedImage.TYPE_BYTE_BINARY);
+        Graphics2D gm = mascara.createGraphics();
+        gm.scale(1.0 / q, 1.0 / q);
+        gm.translate(80, 80);
+        gm.setColor(Color.WHITE);
+        gm.fill(c.mata);
+        gm.dispose();
         for (double y = -60; y < c.altura + 60; y += 34) {
             for (double x = -60; x < c.largura + 60; x += 34) {
                 double px = x + r.nextDouble() * 24, py = y + r.nextDouble() * 24;
-                if (!c.mata.contains(px, py)) continue;
+                int mx = (int) ((px + 80) / q), my = (int) ((py + 80) / q);
+                if (mx < 0 || my < 0 || mx >= mw || my >= mh || (mascara.getRGB(mx, my) & 0xffffff) == 0) continue;
                 l.add(new double[]{px, py, 24 + r.nextDouble() * 16, r.nextInt(5)});
             }
         }
