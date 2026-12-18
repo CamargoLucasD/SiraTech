@@ -107,7 +107,13 @@ public class JogoEstado {
             {"SALADA_FRUTAS", "Salada de frutas", 45}, {"PEIXE_ASSADO", "Peixe assado", 75}, {"DOCE_LEITE", "Doce de leite", 120},
             {"TRUFA", "Trufa", 80}, {"LA", "Lã", 28}, {"FRITADA_TRUFA", "Fritada com trufa", 210},
             {"QUEIJO", "Queijo minas", 90}, {"NOVELO", "Novelo de lã", 70}, {"CACHECOL", "Cachecol de lã", 260},
-            {"SUCO", "Suco de fruta", 35}, {"GELEIA", "Geleia caseira", 110}};
+            {"SUCO", "Suco de fruta", 35}, {"GELEIA", "Geleia caseira", 110},
+            // etapa 7: pesqueiro, mina, joias e irrigador
+            {"PINTADO", "Pintado", 48}, {"PIRAIBA", "Piraíba", 130},
+            {"COBRE", "Minério de cobre", 15}, {"PRATA", "Minério de prata", 30}, {"OURO", "Pepita de ouro", 70},
+            {"AMETISTA", "Ametista", 90}, {"ESMERALDA", "Esmeralda", 160}, {"RUBI", "Rubi", 240}, {"DIAMANTE", "Diamante", 500},
+            {"ANEL", "Anel de ametista", 340}, {"COLAR", "Colar de esmeralda", 560}, {"BROCHE", "Broche de rubi", 760},
+            {"ANEL_DIAMANTE", "Anel de diamante", 1600}, {"IRRIGADOR", "Irrigador", 120}};
         for (Object[] r : t) EXTRAS.put((String) r[0], new Object[]{r[1], r[2]});
     }
 
