@@ -113,13 +113,24 @@ public class JogoEstado {
             {"COBRE", "Minério de cobre", 15}, {"PRATA", "Minério de prata", 30}, {"OURO", "Pepita de ouro", 70},
             {"AMETISTA", "Ametista", 90}, {"ESMERALDA", "Esmeralda", 160}, {"RUBI", "Rubi", 240}, {"DIAMANTE", "Diamante", 500},
             {"ANEL", "Anel de ametista", 340}, {"COLAR", "Colar de esmeralda", 560}, {"BROCHE", "Broche de rubi", 760},
-            {"ANEL_DIAMANTE", "Anel de diamante", 1600}, {"IRRIGADOR", "Irrigador", 120}};
+            {"ANEL_DIAMANTE", "Anel de diamante", 1600}, {"IRRIGADOR", "Irrigador", 120},
+            // etapa 8: frutas do pomar, artefatos antigos e os pratos das receitas novas
+            {"LARANJA", "Laranja", 14}, {"MANGA", "Manga", 18}, {"CAJU", "Caju", 16}, {"ABACATE", "Abacate", 22},
+            {"PONTA_FLECHA", "Ponta de flecha", 90}, {"CACO_VASO", "Caco de vaso de barro", 70}, {"ESPORA", "Espora antiga", 80},
+            {"MOEDA_ANTIGA", "Moeda do Império", 150}, {"FOSSIL", "Fóssil de concha", 220}, {"ESTATUETA", "Estatueta de pedra-sabão", 420},
+            {"PAO_QUEIJO", "Pão de queijo", 150}, {"MOQUECA", "Moqueca de peixe", 190}, {"DOCE_ABOBORA", "Doce de abóbora", 130},
+            {"VITAMINA", "Vitamina de abacate", 120}, {"BOLO_LARANJA", "Bolo de laranja", 170}, {"SORVETE_MANGA", "Sorvete de manga", 150}};
         for (Object[] r : t) EXTRAS.put((String) r[0], new Object[]{r[1], r[2]});
     }
 
     /** Enfeites do sítio (etapa 5) — igual ao Jogo.Deco do simulador. */
     private static final Map<String, String> DECOS = Map.of("FLORES", "canteiro de flores", "CAMINHO", "pedras do caminho",
-        "BANCO", "banco de madeira", "LAMPIAO", "lampião", "ESPANTALHO", "espantalho", "POCO", "poço de pedra", "CATAVENTO", "cata-vento");
+        "BANCO", "banco de madeira", "LAMPIAO", "lampião", "ESPANTALHO", "espantalho", "POCO", "poço de pedra", "CATAVENTO", "cata-vento",
+        "VASO", "vaso de barro com flores", "BALANCO", "balanço de corda");
+
+    /** Mudas do pomar (etapa 8) — igual ao Jogo.Arvore do simulador. */
+    private static final Map<String, String> MUDAS = Map.of("LARANJEIRA", "laranjeira", "MANGUEIRA", "mangueira",
+        "CAJUEIRO", "cajueiro", "ABACATEIRO", "abacateiro", "JABUTICABEIRA", "jabuticabeira");
 
     /** Este item tem preço no Mercado? */
     public static boolean vende(String item) {
@@ -140,6 +151,7 @@ public class JogoEstado {
         if ("RACAO".equals(item)) return "Ração";
         if (item.startsWith("semente:")) return "Semente de " + nomeItem(item.substring(8)).toLowerCase();
         if (item.startsWith("deco:")) return "Enfeite: " + DECOS.getOrDefault(item.substring(5), item.substring(5).toLowerCase());
+        if (item.startsWith("muda:")) return "Muda de " + MUDAS.getOrDefault(item.substring(5), item.substring(5).toLowerCase());
         if (EXTRAS.containsKey(item)) return (String) EXTRAS.get(item)[0];
         try { return Cultura.valueOf(item).nome; } catch (Exception e) { return item; }
     }
