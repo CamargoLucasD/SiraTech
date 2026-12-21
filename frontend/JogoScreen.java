@@ -97,6 +97,8 @@ public class JogoScreen extends JPanel {
 
         // Fazendeiro (personagem) + quem cumpre as ordens
         alinhar(p, faixaFazendeiro());
+        p.add(Box.createVerticalStrut(14));
+        alinhar(p, cartaoClima());   // etapa 15
         p.add(Box.createVerticalStrut(18));
 
         // Fazendas
@@ -168,6 +170,38 @@ public class JogoScreen extends JPanel {
         dir.add(comboModo);
         c.add(dir, BorderLayout.EAST);
         return c;
+    }
+
+    // ── Etapa 15: clima da fazenda (o que o simulador gravou) ──────────────────
+    private final JPanel listaClima = new JPanel();
+    private JComponent cartaoClima() {
+        Tema.Cartao c = new Tema.Cartao(new Color(110, 170, 240));
+        c.setLayout(new BorderLayout(0, 6));
+        c.setBorder(new EmptyBorder(12, 16, 12, 16));
+        JPanel cab = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        cab.setOpaque(false);
+        JLabel tit = Tema.criarLabel("CLIMA DA FAZENDA", Tema.F_H2, new Color(130, 185, 245));
+        tit.setPreferredSize(new Dimension(tit.getPreferredSize().width + 12, tit.getPreferredSize().height));
+        cab.add(tit);
+        cab.add(Tema.criarLabel("previsão da Defesa Civil, proteções e seguro rural (dias do jogo)", Tema.F_SMALL, Tema.TEXT3));
+        c.add(cab, BorderLayout.NORTH);
+        listaClima.setOpaque(false);
+        listaClima.setLayout(new GridLayout(0, 1, 0, 3));
+        c.add(listaClima, BorderLayout.CENTER);
+        return c;
+    }
+    private void mostrarClima(JogoEstado e) {
+        listaClima.removeAll();
+        if (e.clima.isEmpty()) listaClima.add(Tema.criarLabel("O simulador ainda não gravou o clima — abra o jogo e durma uma noite.", Tema.F_BODY, Tema.TEXT3));
+        for (String l : e.clima) {
+            boolean alerta = l.startsWith("Defesa Civil:") && !l.contains("nenhum evento");
+            boolean hoje = l.startsWith("Hoje");
+            JLabel lb = Tema.criarLabel((alerta ? "ATENÇÃO — " : "") + l, hoje ? new Font("Segoe UI", Font.BOLD, 14) : Tema.F_BODY,
+                alerta ? Tema.AMBER : hoje ? Tema.TEXT : Tema.TEXT2);
+            listaClima.add(lb);
+        }
+        listaClima.revalidate();
+        listaClima.repaint();
     }
 
     private String modoEscolhido() { return comboModo.getSelectedIndex() == 1 ? JogoOrdem.TAREFA : JogoOrdem.AUTOMATICO; }
@@ -285,6 +319,8 @@ public class JogoScreen extends JPanel {
             lblFazendeiroSub.setText((e.aoVivo() ? "agora · aparece no mapa do Dashboard" : "última posição, " + haQuanto(e.atualizadoEm))
                 + (tarefas > 0 ? "  ·  " + tarefas + " tarefa" + (tarefas > 1 ? "s" : "") + " em andamento" : ""));
         }
+
+        mostrarClima(e);   // etapa 15
 
         // Fazendas (os cartões nascem uma vez; depois só se atualizam)
         Set<Integer> ids = new HashSet<>();

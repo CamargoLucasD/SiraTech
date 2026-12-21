@@ -74,6 +74,8 @@ public class JogoEstado {
     /** Onde o fazendeiro (personagem do jogo) está no mundo; NaN = ainda não andou. */
     public double jogadorX = Double.NaN, jogadorY = Double.NaN;
     public String jogadorLugar = "";
+    /** Etapa 15: clima forte, Defesa Civil, proteções e seguro rural (linhas que o simulador grava). */
+    public final List<String> clima = new ArrayList<>();
     public LocalDateTime atualizadoEm;
     public final Map<String, Integer> celeiro = new TreeMap<>();
     public final Map<Integer, Horta> hortas = new HashMap<>();
@@ -169,6 +171,7 @@ public class JogoEstado {
         try { p.load(new StringReader(save.getDados())); } catch (Exception ex) { return e; }
         e.moedas = Long.parseLong(p.getProperty("moedas", "300"));
         e.xp = Integer.parseInt(p.getProperty("xp", "0"));
+        for (String l : p.getProperty("climaPainel", "").split("\\|")) if (!l.isBlank()) e.clima.add(l.trim());   // etapa 15
         try {
             e.jogadorX = Double.parseDouble(p.getProperty("jogador.x", "NaN"));
             e.jogadorY = Double.parseDouble(p.getProperty("jogador.y", "NaN"));
