@@ -16,7 +16,7 @@ public class DetalhesAnimalDialog extends JDialog {
 
     public DetalhesAnimalDialog(Window owner, Animal animal, Backend backend) {
         super(owner, "Detalhes: " + animal.getNome(), ModalityType.APPLICATION_MODAL);
-        setSize(700, 640);
+        setSize(780, 720);
         setLocationRelativeTo(owner);
         setResizable(false);
         getContentPane().setBackground(Tema.BG);
@@ -70,6 +70,10 @@ public class DetalhesAnimalDialog extends JDialog {
         addI(dadosP, "FAZENDA",     animal.getFazendaNome() != null ? animal.getFazendaNome() : "—");
         if (animal.getDataNascimento() != null)
             addI(dadosP, "NASCIMENTO", animal.getDataNascimento().toLocalDate().toString());
+        List<Animal> todos = backend.animalService.listarTodos();
+        Genealogia gen = Genealogia.de(animal, todos);
+        addI(dadosP, "PAI",         gen.nomeDoPai());
+        addI(dadosP, "MÃE",         gen.nomeDaMae());
         addI(dadosP, "OBSERVAÇÕES", animal.getObservacoes() != null && !animal.getObservacoes().isEmpty()
                 ? animal.getObservacoes() : "Nenhuma");
 
@@ -186,6 +190,27 @@ public class DetalhesAnimalDialog extends JDialog {
         abas.addTab(null, vacP);
         abas.setTabComponentAt(3, tabVac);
 
+        // ── Aba GENEALOGIA (etapa 13) ───────────────────────────────────────
+        JPanel genP = new JPanel(new BorderLayout(0, 8));
+        genP.setBackground(Tema.BG);
+        genP.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        JLabel notasL = Tema.criarLabel("GENÉTICA   ·   Leite " + deCinco(animal.getNotaLeite()) + "   ·   Ganho de peso " + deCinco(animal.getNotaPeso())
+                + "   ·   Resistência " + deCinco(animal.getNotaResistencia()), Tema.F_BODY, Tema.TEXT);
+        notasL.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
+        genP.add(notasL, BorderLayout.NORTH);
+        ArvoreFamilia arvore = new ArvoreFamilia(animal, todos);
+        arvore.setBorder(BorderFactory.createLineBorder(Tema.BORDER, 1));
+        genP.add(arvore, BorderLayout.CENTER);   // a árvore se ajusta ao espaço da aba
+        JLabel dicaArv = Tema.criarLabel("Clique num parente para ver a família dele  ·  "
+                + gen.filhos.size() + " filho(s) no cadastro", Tema.F_SMALL, Tema.TEXT3);
+        genP.add(dicaArv, BorderLayout.SOUTH);
+
+        JLabel tabGen = new JLabel("GENEALOGIA");
+        tabGen.setIcon(ico("users", 14));
+        tabGen.setIconTextGap(5);
+        abas.addTab(null, genP);
+        abas.setTabComponentAt(4, tabGen);
+
         add(abas, BorderLayout.CENTER);
 
         // ── Rodapé ───────────────────────────────────────────────────────────
@@ -202,6 +227,9 @@ public class DetalhesAnimalDialog extends JDialog {
     }
 
     // ── utilitários ──────────────────────────────────────────────────────────
+
+    /** "4 de 5" (ou "sem nota"). */
+    private static String deCinco(Integer n) { return n == null ? "sem nota" : n + " de 5"; }
 
     private void addI(JPanel p, String l, String v) {
         JPanel item = new JPanel(new BorderLayout(0, 2));

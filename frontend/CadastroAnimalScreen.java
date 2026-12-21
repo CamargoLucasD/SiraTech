@@ -20,6 +20,9 @@ public class CadastroAnimalScreen extends JPanel {
 
     private JTextField    campoNome, campoBrinco, campoPeso, campoObs, campoDataNasc;
     private JComboBox<String> comboRaca, comboSexo, comboLote, comboStatus, comboColar, comboFazenda;
+    // etapa 13: genética
+    private JComboBox<String> comboPai, comboMae, comboNotaLeite, comboNotaPeso, comboNotaResist;
+    private final List<Animal> opcoesPai = new java.util.ArrayList<>(), opcoesMae = new java.util.ArrayList<>();
     private DefaultTableModel tabelaModel;
     private JTable            tabela;
     private int editandoId = 0;
@@ -269,6 +272,27 @@ public class CadastroAnimalScreen extends JPanel {
         comboColar = Tema.criarCombo(opts);
         inner.add(Tema.par("STATUS", comboStatus, "BRINCO", comboColar), gbc);
 
+        // -- PAI / MAE (etapa 13) --------------------------------------------
+        gbc.gridy++;
+        comboPai = Tema.criarCombo("Desconhecido");
+        comboMae = Tema.criarCombo("Desconhecida");
+        recarregarPais();
+        inner.add(Tema.par("PAI", comboPai, "MÃE", comboMae), gbc);
+
+        // -- GENETICA (notas 1 a 5) -----------------------------------------
+        gbc.gridy++;
+        String[] notas = {"—", "1", "2", "3", "4", "5"};
+        comboNotaLeite  = Tema.criarCombo(notas);
+        comboNotaPeso   = Tema.criarCombo(notas);
+        comboNotaResist = Tema.criarCombo(notas);
+        JPanel gen = new JPanel(new GridLayout(1, 3, 8, 0));
+        gen.setBackground(Tema.CARD);
+        gen.setMaximumSize(new Dimension(Integer.MAX_VALUE, 54));
+        gen.add(Tema.campo("NOTA LEITE", comboNotaLeite));
+        gen.add(Tema.campo("NOTA PESO", comboNotaPeso));
+        gen.add(Tema.campo("RESISTÊNCIA", comboNotaResist));
+        inner.add(gen, gbc);
+
         // -- OBSERVACOES ----------------------------------------------------
         gbc.gridy++;
         gbc.insets = new Insets(6, 0, 2, 0);
@@ -286,8 +310,8 @@ public class CadastroAnimalScreen extends JPanel {
         inner.add(Box.createVerticalGlue(), gbc);
 
         card.add(inner, BorderLayout.CENTER);
-        card.setPreferredSize(new Dimension(0, 650));
-        card.setMinimumSize(new Dimension(0, 600));
+        card.setPreferredSize(new Dimension(0, 770));
+        card.setMinimumSize(new Dimension(0, 720));
         return card;
     }
 
@@ -459,6 +483,20 @@ public class CadastroAnimalScreen extends JPanel {
         a.setObservacoes(campoObs.getText().trim());
         try { a.setPeso(Double.parseDouble(campoPeso.getText().trim())); } catch (Exception ignored) {}
 
+        // ── Genética (etapa 13) ──────────────────────────────────────────────
+        int ip = comboPai.getSelectedIndex(), im = comboMae.getSelectedIndex();
+        if (ip >= 1 && ip <= opcoesPai.size()) { a.setPaiId(opcoesPai.get(ip - 1).getId()); a.setPaiNome(null); }
+        else if (ip <= 0) { a.setPaiId(null); a.setPaiNome(null); }
+        // (índice além da lista = pai de sêmen do jogo: fica como está)
+        a.setMaeId(im >= 1 && im <= opcoesMae.size() ? opcoesMae.get(im - 1).getId() : null);
+        if (editandoId > 0 && (editandoId == (a.getPaiId() == null ? -1 : a.getPaiId()) || editandoId == (a.getMaeId() == null ? -1 : a.getMaeId()))) {
+            JOptionPane.showMessageDialog(this, "O animal não pode ser pai ou mãe dele mesmo.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        a.setNotaLeite(nota(comboNotaLeite));
+        a.setNotaPeso(nota(comboNotaPeso));
+        a.setNotaResistencia(nota(comboNotaResist));
+
         List<Fazenda> fazendas = backend.fazendaService.listarTodas();
         int fIdx = comboFazenda.getSelectedIndex();
         if (fIdx >= 0 && fIdx < fazendas.size()) {
@@ -522,6 +560,29 @@ public class CadastroAnimalScreen extends JPanel {
         limpar();
     }
 
+    private static Integer nota(JComboBox<String> c) {
+        int i = c.getSelectedIndex();
+        return i >= 1 ? i : null;
+    }
+    private static void escolherNota(JComboBox<String> c, Integer n) { c.setSelectedIndex(n == null ? 0 : Math.max(1, Math.min(5, n))); }
+
+    /** Pai = machos do cadastro, mãe = fêmeas (vendidos e abatidos também contam na família). */
+    private void recarregarPais() {
+        if (comboPai == null) return;
+        opcoesPai.clear(); opcoesMae.clear();
+        comboPai.removeAllItems(); comboMae.removeAllItems();
+        comboPai.addItem("Desconhecido"); comboMae.addItem("Desconhecida");
+        List<Animal> todos = new java.util.ArrayList<>(backend.animalService.listarTodos());
+        todos.sort(java.util.Comparator.comparing(x -> x.getNome() == null ? "" : x.getNome().toLowerCase()));
+        for (Animal x : todos) {
+            String rot = (x.getNome() != null ? x.getNome() : "#" + x.getId()) + " [" + x.getNumeroBrinco() + "]"
+                    + ("Ativo".equalsIgnoreCase(x.getStatus()) ? "" : " · " + x.getStatus());
+            boolean macho = x.getSexo() != null && x.getSexo().toUpperCase().startsWith("M");
+            if (macho) { opcoesPai.add(x); comboPai.addItem(rot); }
+            else { opcoesMae.add(x); comboMae.addItem(rot); }
+        }
+    }
+
     private void detalhes() {
         int row = tabela.getSelectedRow();
         if (row < 0) { JOptionPane.showMessageDialog(this, "Selecione um animal!", "Aviso", JOptionPane.WARNING_MESSAGE); return; }
@@ -542,8 +603,27 @@ public class CadastroAnimalScreen extends JPanel {
             campoObs.setText(atualizado.getObservacoes() != null ? atualizado.getObservacoes() : "");
             if (atualizado.getLote()   != null) comboLote.setSelectedItem(atualizado.getLote());
             if (atualizado.getStatus() != null) comboStatus.setSelectedItem(atualizado.getStatus());
-            if (atualizado.getRaca()   != null) comboRaca.setSelectedItem(atualizado.getRaca());
+            if (atualizado.getRaca()   != null) {
+                // raça que não está na lista (ex.: Girolando, Holandesa vindas do jogo): entra na lista para não trocar sem querer
+                boolean tem = false;
+                for (int i = 0; i < comboRaca.getItemCount(); i++) if (atualizado.getRaca().equals(comboRaca.getItemAt(i))) tem = true;
+                if (!tem) comboRaca.addItem(atualizado.getRaca());
+                comboRaca.setSelectedItem(atualizado.getRaca());
+            }
             if (atualizado.getSexo()   != null) comboSexo.setSelectedItem(atualizado.getSexo());
+            // genética (etapa 13)
+            recarregarPais();
+            comboPai.setSelectedIndex(0);
+            comboMae.setSelectedIndex(0);
+            for (int i = 0; i < opcoesPai.size(); i++) if (atualizado.getPaiId() != null && opcoesPai.get(i).getId() == atualizado.getPaiId()) comboPai.setSelectedIndex(i + 1);
+            for (int i = 0; i < opcoesMae.size(); i++) if (atualizado.getMaeId() != null && opcoesMae.get(i).getId() == atualizado.getMaeId()) comboMae.setSelectedIndex(i + 1);
+            if (atualizado.getPaiId() == null && atualizado.getPaiNome() != null) {
+                comboPai.addItem(atualizado.getPaiNome());
+                comboPai.setSelectedIndex(comboPai.getItemCount() - 1);
+            }
+            escolherNota(comboNotaLeite, atualizado.getNotaLeite());
+            escolherNota(comboNotaPeso, atualizado.getNotaPeso());
+            escolherNota(comboNotaResist, atualizado.getNotaResistencia());
             if (atualizado.getDataNascimento() != null)
                 campoDataNasc.setText(atualizado.getDataNascimento().toLocalDate()
                         .format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
@@ -579,6 +659,14 @@ public class CadastroAnimalScreen extends JPanel {
         campoNome.setText(""); campoBrinco.setText("");
         campoPeso.setText(""); campoObs.setText("");
         campoDataNasc.setText("dd/mm/aaaa");
+        if (comboPai != null) {
+            recarregarPais();
+            comboPai.setSelectedIndex(0);
+            comboMae.setSelectedIndex(0);
+            comboNotaLeite.setSelectedIndex(0);
+            comboNotaPeso.setSelectedIndex(0);
+            comboNotaResist.setSelectedIndex(0);
+        }
     }
 
     private void exportarCSV(List<Animal> animais) {

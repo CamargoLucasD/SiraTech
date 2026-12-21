@@ -48,6 +48,27 @@ public class Animal {
     @JoinColumn(name = "colar_id")
     private Colar colar;
 
+    // Genética (etapa 13) — tudo opcional: animal antigo fica sem pai/mãe conhecidos
+    @Column(name = "pai_id")
+    private Integer paiId;
+
+    @Column(name = "mae_id")
+    private Integer maeId;
+
+    /** Nome do pai quando ele não está no cadastro (ex.: touro do sêmen). */
+    @Column(name = "pai_nome")
+    private String paiNome;
+
+    /** Notas 1 a 5 (null = ainda não avaliado). */
+    @Column(name = "nota_leite")
+    private Integer notaLeite;
+
+    @Column(name = "nota_peso")
+    private Integer notaPeso;
+
+    @Column(name = "nota_resistencia")
+    private Integer notaResistencia;
+
     public Animal() {}
 
     public Animal(int id, String nome, String raca, String numeroBrinco,
@@ -88,6 +109,20 @@ public class Animal {
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
     public Colar getColar() { return colar; }
     public void setColar(Colar colar) { this.colar = colar; }
+    public Integer getPaiId() { return paiId; }
+    public void setPaiId(Integer paiId) { this.paiId = paiId; }
+    public Integer getMaeId() { return maeId; }
+    public void setMaeId(Integer maeId) { this.maeId = maeId; }
+    public String getPaiNome() { return paiNome; }
+    public void setPaiNome(String paiNome) { this.paiNome = paiNome; }
+    public Integer getNotaLeite() { return notaLeite; }
+    public void setNotaLeite(Integer notaLeite) { this.notaLeite = notaLeite; }
+    public Integer getNotaPeso() { return notaPeso; }
+    public void setNotaPeso(Integer notaPeso) { this.notaPeso = notaPeso; }
+    public Integer getNotaResistencia() { return notaResistencia; }
+    public void setNotaResistencia(Integer notaResistencia) { this.notaResistencia = notaResistencia; }
+    /** Tem as três notas? */
+    public boolean temNotas() { return notaLeite != null && notaPeso != null && notaResistencia != null; }
 
     @Override
     public String toString() { return nome + " [" + numeroBrinco + "] - " + raca; }
