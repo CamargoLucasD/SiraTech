@@ -211,6 +211,38 @@ public class DetalhesAnimalDialog extends JDialog {
         abas.addTab(null, genP);
         abas.setTabComponentAt(4, tabGen);
 
+        // ── Aba PRÊMIOS (etapa 14: Exposição Agropecuária do jogo) ──────────
+        JPanel premP = new JPanel(new BorderLayout(0, 6));
+        premP.setBackground(Tema.BG);
+        premP.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        DefaultTableModel pm = new DefaultTableModel(new String[]{"DATA", "COLOCAÇÃO", "PRÊMIO"}, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
+        int podio = 0;
+        for (HistoricoVet h : backend.historicoVetService.listarPorAnimal(animal.getId())) {
+            if (h.getProcedimento() == null || !h.getProcedimento().startsWith("Exposição")) continue;
+            String o = h.getObservacoes() != null ? h.getObservacoes() : "";
+            if (o.startsWith("1º") || o.startsWith("2º") || o.startsWith("3º")) podio++;
+            int k = o.indexOf(" — prêmio ");
+            String premio = k >= 0 ? o.substring(k + " — prêmio ".length()) : "—";
+            if (k >= 0) o = o.substring(0, k);
+            if (o.startsWith("Desclassificado")) premio = "—";
+            pm.addRow(new Object[]{h.getDataStr(), o, premio});
+        }
+        if (pm.getRowCount() == 0) pm.addRow(new Object[]{"—", "Nenhuma exposição ainda", "—"});
+        premP.add(Tema.criarLabel(podio == 0 ? "Sem pódio ainda" : podio + " faixa(s) na Exposição Agropecuária (1º a 3º lugar)", Tema.F_BODY, Tema.TEXT), BorderLayout.NORTH);
+        JTable tp = Tema.criarTabela(pm);
+        tp.getColumnModel().getColumn(0).setMinWidth(100);
+        tp.getColumnModel().getColumn(0).setMaxWidth(100);
+        tp.getColumnModel().getColumn(2).setMinWidth(130);
+        tp.getColumnModel().getColumn(2).setMaxWidth(130);
+        premP.add(Tema.criarScroll(tp), BorderLayout.CENTER);
+        JLabel tabPrem = new JLabel("PRÊMIOS");
+        tabPrem.setIcon(ico("check-circle", 14));
+        tabPrem.setIconTextGap(5);
+        abas.addTab(null, premP);
+        abas.setTabComponentAt(5, tabPrem);
+
         add(abas, BorderLayout.CENTER);
 
         // ── Rodapé ───────────────────────────────────────────────────────────
