@@ -138,6 +138,22 @@ public class NavBar extends JPanel {
         JPanel dir = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 12));
         dir.setOpaque(false);
 
+        // Botão do guia (manual): também abre com F1
+        JButton btnGuia = new Tema.Botao("GUIA");
+        btnGuia.setIcon(ico("info", 13));
+        btnGuia.setIconTextGap(5);
+        btnGuia.setFont(Tema.F_SMALL);
+        Tema.semFoco(btnGuia);
+        btnGuia.setBackground(new Color(20, 44, 52));
+        btnGuia.setForeground(Tema.CYAN);
+        btnGuia.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(30, 80, 86), 1),
+                BorderFactory.createEmptyBorder(4, 9, 4, 9)));
+        btnGuia.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnGuia.setToolTipText("Guia: como fazer cada coisa no sistema e no jogo (F1)");
+        btnGuia.addActionListener(e -> GuiaSistema.abrir(this));
+        dir.add(btnGuia);
+
         // Sino de alertas com ícone SVG
         lblAlerta = new JLabel();
         lblAlerta.setIcon(ico("bell", 14));

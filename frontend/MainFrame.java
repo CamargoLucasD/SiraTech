@@ -67,6 +67,7 @@ public class MainFrame extends JFrame {
         painelPrincipal.add(new TelaCarregando(), "CARREGANDO");
 
         setContentPane(painelPrincipal);
+        GuiaSistema.ligarF1(getRootPane());   // F1 abre o guia em qualquer tela (até no login)
         cardLayout.show(painelPrincipal, "LOGIN");
 
         // ── Registro de atividade para timeout ───────────────────────────────

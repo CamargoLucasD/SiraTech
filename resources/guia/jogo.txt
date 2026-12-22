@@ -1,0 +1,432 @@
+# Primeiros passos
+
+## Como começar
+Você é o fazendeiro. Anda pelo mundo, cuida das fazendas, planta, cria bichos e faz amizade com o povo da Vila.
+- Num jogo novo você nasce na **Vila**, com **300 moedas**, 6 sementes de milho, 4 de capim e três ferramentas: **enxada, regador e balde**.
+- Nas próximas vezes, o fazendeiro aparece onde você parou.
+- Olhe o cartão de **missões do dia** no canto de cima, à direita: são 3 por dia e dão moedas e experiência (XP).
+Onde fica: o cartão de missões fica no canto de cima, à direita. Clique no título para esconder ou mostrar.
+Dica: quando aparecer um balão **"E — ..."** em cima do fazendeiro, aperte **E** para fazer aquilo.
+
+## Salvar o jogo
+Não precisa salvar: o jogo grava sozinho a cada poucos segundos e também quando você fecha o programa. O progresso fica guardado no banco, junto com o SiraTech.
+Onde fica: não existe botão de salvar. É automático.
+
+## Nível e experiência (XP)
+Quase tudo o que você faz dá XP. Juntando XP você sobe de nível e libera coisas novas.
+- Nível 2: 100 XP. Libera a soja e outras sementes.
+- Nível 3: 300 XP. Libera bezerros e o caminhão na Loja Agro, e o morango.
+- Nível 4: 600 XP, e assim por diante.
+Onde fica: o nível aparece no topo das telas, junto com as moedas.
+
+## Todas as teclas
+- **W A S D** ou **setas**: andar. **Shift**: correr (no cavalo, galopar).
+- **E**: usar o que está perto (ou a ferramenta que está na mão).
+- **M**: mapa do mundo inteiro (aperte de novo para voltar ao fazendeiro).
+- **C**: a câmera volta para o fazendeiro.
+- **R**: cavalo. Perto dele, monta. Montado, desce. Longe, assobia e ele vem.
+- **I**: mochila. **L**: livro de conquistas. **K**: calendário da Vila.
+- **H**: apito de volta para casa (precisa comprar o apito).
+- **N**: liga ou desliga o som.
+- **1 a 6**: pega uma ferramenta. Apertar de novo guarda.
+- **Esc**: fecha a tela aberta ou cancela a colocação de um enfeite.
+- **Espaço**: pausa o jogo.
+- **G** ou **F1**: abre este guia.
+Onde fica: a dica das teclas também aparece no rodapé da tela.
+
+## A tela do jogo
+- Embaixo, no meio: a barra das 6 ferramentas. Ferramenta que você ainda não tem aparece com cadeado e o preço.
+- A barra de **energia** mostra quanto você ainda aguenta e o dia.
+- Os avisos aparecem no canto da tela (clima, recados, ordens do escritório).
+Onde fica: no canto de baixo e no topo da tela do jogo.
+
+# Energia, dormir e comer
+
+## Energia
+A energia vai de 0 a 100. Andar gasta pouquinho, correr gasta mais, e no cavalo não gasta nada.
+- Trabalhos gastam: plantar 2, regar um canteiro 1, regar a horta toda 3, colher 2, ordenhar 2, golpe de machado ou picareta 2, pescar 1, obra 10.
+- Abaixo de 20 aparece um aviso.
+- Com **0 de energia** o fazendeiro fica exausto: anda devagar, não corre e não consegue trabalhar.
+Onde fica: a barra de energia fica na tela do jogo. Também aparece na mochila (tecla I).
+
+## Comer para recuperar energia
+Abra a mochila (tecla **I**) e clique para comer um item. Exemplos: leite +6, milho +12, soja +8, melancia +14. Os pratos feitos no fogão dão mais.
+Onde fica: mochila, tecla I, na lista de itens.
+
+## Dormir
+Dormir faz o dia passar: você acorda às 6h com a energia cheia, a horta cresce e o leite enche.
+- **No celeiro** de qualquer fazenda: chegue perto da cama e aperte E ("Dormir no celeiro").
+- Pode dormir depois das 17h ou antes das 6h. De dia, só se a energia estiver abaixo de 40.
+- **Em casa** (depois de construir a casa do sítio): de noite funciona igual. De dia dá um cochilo de 3 horas que devolve +40 de energia, sem mudar o dia.
+Onde fica: cama dentro do celeiro de cada fazenda, ou a porta da casa do sítio.
+Dica: no jogo, 1 hora passa em 10 segundos de verdade.
+
+# Andar pelo mundo
+
+## O mapa e os biomas
+O mundo é aberto: a Vila fica no meio e cada fazenda está num **bioma** diferente, ligada por estradas e trilhas. Os biomas mudam o jogo:
+- **Pampa**: o capim cresce mais (×1,3), mas a geada estraga mais.
+- **Pantanal**: capim bom (×1,1), a seca atrapalha menos, mas a cheia do rio leva mais pasto.
+- **Cerrado**: capim um pouco menor (×0,9) e a seca pesa mais.
+- **Serra**: capim menor (×0,8), quase não sofre com cheia, cheia de pedregulhos.
+- **Caatinga**: capim menor (×0,75) e a seca pesa mais.
+- **Mata Atlântica**: capim normal, e a seca e a geada atrapalham menos.
+Onde fica: aperte **M** para ver o mapa inteiro. Ao entrar numa fazenda aparece uma faixa com o nome do bioma.
+
+## Viajar rápido (pontos de parada)
+Existem placas com sino na Vila, na mina, no sítio, na entrada de cada fazenda e no fim da estrada de cada região.
+- Chegue a pé perto da placa uma vez para liberar. O sino fica dourado.
+- Depois, aperte E numa placa (ou clique no sino no mapa, tecla M) e escolha para onde ir.
+- A pé gasta 8 de energia. A cavalo é de graça.
+- Com o mapa aberto (M), também dá para clicar em qualquer lugar onde você já andou (sem névoa).
+Onde fica: placas com sino espalhadas pelo mapa; tela "Pontos de parada".
+
+## Cavalo
+Com o cavalo você anda bem mais rápido e não gasta energia andando.
+- Compre na **Loja Agro** por 450 moedas. Ele aparece do seu lado.
+- **R** perto dele monta; **R** de novo desce; **Shift** galopa.
+- Longe dele, **R** assobia e ele vem até você. Também dá para assobiar pelo botão na mochila.
+Onde fica: Loja Agro, na Vila. Tecla R.
+
+## Apito de volta para casa
+Leva você direto para o sítio (ou para a primeira fazenda), uma vez por dia.
+- Compre na **carroça do mascate** por 600 moedas (ela aparece terça e sábado).
+- Depois é só apertar **H**.
+Onde fica: carroça do mascate, na Vila. Tecla H.
+
+## Mirante e colmeia do mato
+- **Mirante**, na Serra: aperte E para ver a vista e ganhar +40 XP, uma vez por dia.
+- **Colmeia do mato**, no Cerrado: dá 1 ou 2 potes de mel por dia.
+Onde fica: na região da Serra e na região do Cerrado.
+
+# Ferramentas
+
+## As 6 ferramentas
+Aperte o número para pegar a ferramenta. Com ela na mão, aperte E perto do lugar certo.
+- **1 Machado** (120 moedas): derruba árvores e dá madeira. A árvore nasce de novo depois de um tempo.
+- **2 Picareta** (150): quebra pedregulhos e dá pedra (na Serra às vezes sai minério). É obrigatória para entrar na mina.
+- **3 Enxada** (já vem com você): afofa um canteiro vazio, e a próxima colheita dele dá +1. Cavando a terra às vezes aparece um artefato antigo.
+- **4 Regador** (já vem): leva 12 de água. Encha com E perto do rio ou de um lago e regue a horta.
+- **5 Vara de pesca** (80): E perto da água para pescar.
+- **6 Balde** (já vem): ordenha uma vaca (+2 litros de leite).
+Onde fica: compre machado, picareta e vara na Loja Agro. A barra de ferramentas fica embaixo, na tela.
+
+## Melhorias na Loja Agro
+- **Machado de ferro**: 300 moedas + 10 pedras (derruba com 2 golpes).
+- **Picareta de ferro**: 350 moedas + 10 madeiras (2 golpes).
+- **Regador grande**: 200 moedas + 6 madeiras (leva 24 de água).
+- **Mochila de couro**: 250 moedas (guarda 99 de cada coisa).
+- **Lanterna de mineiro**: 100 moedas + 2 madeiras (precisa para entrar na mina).
+Onde fica: Loja Agro, na Vila.
+
+## Ferraria
+Na ferraria você melhora ferramentas com minério da mina, faz joias e faz o irrigador.
+- Cada melhoria custa 5 minérios mais moedas: **cobre** e 200, **prata** e 500, **ouro** e 1000.
+- Enxada: afofa a fileira, depois a horta toda, e no ouro dá +2 na colheita.
+- Regador: mais água, cansa menos, e no ouro a água nunca acaba.
+- Machado e picareta: mais madeira ou pedra e menos golpes.
+- Joias: anel (2 pratas + 1 ametista), colar (ouro + prata + esmeralda), broche (2 ouros + 1 rubi), anel de diamante (3 ouros + 1 diamante). Joia é o presente favorito de todo mundo.
+- Irrigador: 3 cobres + 1 prata + 100 moedas.
+Onde fica: ferraria da Vila, perto da Loja Agro e da mina. Aperte E na porta.
+
+# Plantar e colher
+
+## Plantar na horta
+Cada fazenda tem uma horta com 8 canteiros.
+- Chegue perto do canteiro vazio (ou clique nele) e escolha a semente.
+- Regue com o regador. Canteiro regado cresce mais rápido, e a chuva rega sozinha.
+- Quando estiver pronto, clique ou aperte E para colher.
+Onde fica: a horta fica dentro de cada fazenda. As sementes são vendidas na Loja Agro.
+
+## Sementes e estações
+A estação do jogo segue o mês de verdade: verão de dezembro a fevereiro, outono de março a maio, inverno de junho a agosto, primavera de setembro a novembro.
+- **Capim** (2 moedas) e **milho** (5): o ano todo.
+- **Soja** (10): o ano todo, a partir do nível 2.
+- **Melancia** (14): verão. **Abóbora** (12): outono. **Girassol** (9): primavera.
+- **Morango** (16): inverno, a partir do nível 3.
+Fora da estação, a planta só pode ser plantada na **estufa** do sítio.
+Onde fica: Loja Agro, na Vila (botões +1 e +5).
+
+## Vender a colheita
+- No **Mercado da Vila**: botões "Vender 1" e "Vender tudo". O preço muda um pouco todo dia.
+- Pela **mochila** (tecla I) também dá para vender.
+- No domingo tem feira, e um item vale o triplo.
+Onde fica: porta do Mercado, na Vila.
+
+## Irrigador
+Rega a horta sozinho toda manhã.
+- Faça na ferraria (3 cobres + 1 prata + 100 moedas).
+- Instale com E no lado esquerdo de uma horta (da fazenda ou do sítio). E de novo guarda.
+Onde fica: ferraria da Vila; depois, ao lado da horta.
+
+## Pomar
+- Construa a obra **Pomar** no sítio (6 covas).
+- Compre mudas na Loja Agro: laranjeira 160, mangueira 200, cajueiro 180, abacateiro 220. A jabuticabeira (450) só o mascate vende.
+- Aperte E na cova vazia para plantar e E na árvore para colher.
+- Laranja dá no inverno, manga no verão, caju na primavera, abacate no outono e jabuticaba o ano todo.
+Onde fica: no sítio, depois da obra Pomar.
+
+# Pesca, madeira, pedra e mina
+
+## Pescar
+Pegue a vara (tecla 5) e aperte E perto do rio, de uma lagoa ou do lago grande do Pantanal. Começa um joguinho de pesca. O peixe muda com a estação, e os raros valem mais.
+Onde fica: rios e lagoas do mapa. O lago grande fica no Pantanal.
+Dica: a reforma "Pesqueiro" da Vila libera peixes novos (pintado e piraíba).
+
+## Madeira e pedra
+- Machado (tecla 1) nas árvores dá madeira. Árvore da mata dá também madeira nobre.
+- Picareta (tecla 2) nos pedregulhos dá pedra. A Serra tem muitos pedregulhos.
+- Madeira e pedra servem para obras, cercas, enfeites e reformas.
+Onde fica: árvores e pedregulhos espalhados pelo mapa.
+
+## Mina do morro
+Para entrar precisa de **picareta** e **lanterna de mineiro**.
+- Dentro da mina: WASD anda, **E** (ou Espaço) quebra a pedra da frente, **Esc** sai.
+- A escada para descer fica escondida embaixo de uma pedra. Fique em cima dela e aperte E. São 25 andares.
+- Quanto mais fundo, melhor o minério: cobre no começo, depois prata e ouro.
+- Pedras preciosas: ametista, esmeralda (do andar 8), rubi (do 13), diamante (do 20).
+- Nos andares 5, 10, 15, 20 e 25 tem um baú com moedas e uma pedra preciosa.
+- Com a reforma **Elevador da mina**, você desce direto para os andares 5, 10, 15 e 20 que já alcançou.
+Onde fica: entrada da mina, na Vila, ao lado da ferraria.
+
+## Mochila
+A mochila mostra energia, cavalo, ferramentas, clima, amigos e tudo o que você carrega. Por ela você come e vende.
+- Cabem 40 de cada coisa juntada (madeira, pedra, peixe, fruta, ovo, mel, minério). Com a mochila de couro, 99.
+- Colheita, leite, pratos e joias não têm limite.
+Onde fica: tecla **I**.
+
+# O sítio
+
+## Comprar o terreno
+Ande até a placa no meio do terreno livre e aperte E: "Comprar o terreno" por **1500 moedas**. Depois a mesma placa abre as **Obras do sítio**.
+Onde fica: terreno livre do mapa (aperte M para achar).
+
+## Obras do sítio
+Cada obra gasta madeira, pedra e moedas, mais 10 de energia.
+- Horta do sítio (12 madeiras, 4 pedras): 8 canteiros.
+- Galinheiro (20 madeiras, 8 pedras, 150 moedas): 4 galinhas.
+- Casa (30 madeiras, 20 pedras, 300): dormir e fogão a lenha.
+- Colmeia (10, 2, 120). Chiqueiro (24, 6, 250): 2 porcos. Curral das ovelhas (26, 4, 300): 3 ovelhas.
+- Queijaria (20, 10, 350). Tear (30, 4, 400). Prensa de frutas (18, 12, 300).
+- Estufa (20, 16, 600): planta em qualquer estação e protege da geada e da seca. Precisa da horta antes.
+- Pomar (16, 4, 200): 6 covas para árvores.
+Onde fica: placa do sítio, tela "Obras do sítio". Chegar perto do lugar de uma obra também abre a tela.
+
+## Enfeites
+- **Fazer**: na tela de Obras, seção "Enfeites", botão "Fazer". O enfeite vai para a mochila.
+- **Colocar**: botão "Colocar", ande até o lugar no sítio e aperte E. **Esc** cancela.
+- **Guardar**: E perto do enfeite.
+- Exemplos: canteiro de flores, banco, lampião, espantalho, poço, cata-vento. Vaso de barro e balanço só o mascate vende.
+Onde fica: tela "Obras do sítio", seção Enfeites.
+
+## Galinhas, porcos, ovelhas e colmeia
+- **Galinhas**: E no comedouro para dar milho (ou capim). Depois E no ninho para pegar os ovos.
+- **Porcos**: E no chiqueiro para dar comida. Eles acham trufas. E de novo para pegar.
+- **Ovelhas**: a lã cresce sozinha. E para tosquiar.
+- **Colmeia**: o mel enche sozinho. E para pegar.
+Onde fica: no sítio, depois de construir cada obra.
+
+## Cachorro
+- Adote na Loja Agro por 200 moedas.
+- Ele segue você, acha vaca fora da cerca e late para avisar.
+- Faça carinho (E com ele do lado): +5 de energia, uma vez por dia.
+Onde fica: Loja Agro, na Vila.
+
+## Fogão e receitas
+O fogão fica ao lado da casa do sítio. Aperte E e escolha o prato (cada um gasta 2 de energia). Pratos dão bastante energia e são ótimos presentes.
+- Já vêm sabidas: omelete (3 ovos), bolo de milho, pamonha, salada de frutas, peixe assado, doce de leite, fritada com trufa.
+- Receitas novas aparecem quando você faz amizade com os moradores, ou comprando do mascate.
+Onde fica: fogão a lenha, ao lado da casa do sítio.
+
+## Máquinas: queijaria, tear e prensa
+Aperte E na frente da máquina, escolha o que fazer, volte depois e aperte E para pegar.
+- **Queijaria**: queijo minas (4 leites), manteiga (3 leites), requeijão. Na prateleira de cura, 1 queijo vira queijo curado em 5 dias.
+- **Tear**: novelo (2 lãs), cachecol (3 novelos).
+- **Prensa**: suco (3 frutas), geleia (4 frutas + 1 mel).
+Onde fica: no sítio, depois das obras.
+
+## Ajudante (Tião)
+O Tião faz rondas no sítio: colhe e replanta, rega, dá comida aos bichos e junta ovos, mel, lã, frutas, leite e o que as máquinas fizeram.
+- Contrate na **Cooperativa** da Vila: 80 moedas, e depois 80 por dia (cobrado toda manhã). Precisa ter o sítio.
+- Se faltar dinheiro, ele vai embora. Para dispensar, use o botão na Cooperativa.
+Onde fica: Cooperativa, na Vila.
+
+# Comprar e vender
+
+## Loja Agro
+Sementes, mudas, ração, lona, ferramentas, melhorias, proteções contra o clima, cachorro (200), cavalo (450), bezerro (900) e caminhão (2500, a partir do nível 3).
+Onde fica: Vila. Aperte E na porta.
+
+## Mercado da Vila
+Vende o que você colheu e juntou, e também os animais do rebanho. O preço muda um pouco todo dia.
+Onde fica: Vila. Aperte E na porta.
+
+## Feira de domingo
+Só aos domingos. Compra 3 itens por semana: o destaque paga 3 vezes o preço, os outros 1,6 vez.
+Onde fica: praça da Vila.
+
+## Carroça do mascate
+Aparece terça e sábado. Vende coisas raras (muda de jabuticabeira, sementes de fora da estação, receitas, artefatos, vaso, balanço e o apito) e compra 2 itens do dia pelo dobro do Mercado.
+Onde fica: Vila, nos dias em que ela aparece (veja no calendário, tecla K).
+
+## Pedidos da Vila
+Todo dia aparecem 3 pedidos dos moradores (madeira, pedra, peixe, fruta, ovo ou algo da horta). Entregar dá moedas, XP e amizade.
+Onde fica: quadro de pedidos na Vila.
+
+## Cooperativa
+Lá você contrata o ajudante (Tião), os vaqueiros das fazendas e o contrato semanal do laticínio.
+Onde fica: prédio da Cooperativa, na Vila.
+
+## Museu
+Doe 1 de cada coisa em 4 coleções: minerais e pedras preciosas, peixes, frutas e artefatos antigos. Cada coleção completa dá um prêmio, e o museu completo dá +2000 moedas.
+Onde fica: Vila. Aperte E na porta do museu.
+
+## Reformas da Vila
+Doe material e moedas para melhorar a Vila:
+- **Pesqueiro**: libera peixes novos.
+- **Coreto**: na sexta tem seresta, e conversa e presente valem o dobro.
+- **Escolinha**: +10% de XP.
+- **Elevador da mina**: desce direto aos andares já alcançados.
+Cada reforma pronta dá amizade com todos.
+Onde fica: quadro de reformas, na Vila.
+
+# Pessoas da Vila
+
+## Moradores e amizade
+São 6 moradores: Dona Cida, Seu Zé, Tia Lurdes, Padeiro Tonho, Professora Rita e Pescador Juca.
+- Aperte E no morador para conversar (uma vez por dia).
+- Dê um presente por dia. O favorito vale bem mais, e no aniversário vale o triplo.
+- A amizade vai até 10 corações. Com 3, 6 e 10 corações você ganha prêmios. Alguns ensinam receitas.
+Onde fica: os moradores andam pela Vila. Veja os amigos na mochila (tecla I).
+
+## Festas e calendário
+O calendário do jogo tem 28 dias. Ele mostra o clima de hoje e de amanhã, as festas, a feira, o mascate, o leilão (quinta), a seresta e os aniversários.
+- Tem festa a cada 14 dias: da Pesca (verão), da Colheita (outono), Junina (inverno) e das Flores (primavera).
+- Na festa, aperte E na barraca da praça para ganhar um prêmio.
+Onde fica: tecla **K** (calendário). Barraca da festa na praça da Vila.
+
+## Livro de conquistas
+São 10 páginas (peixes, pratos, artesanato, colheitas, amigos, minérios, reformas, frutas, artefatos e receitas). Cada página completa dá moedas e XP.
+Onde fica: tecla **L**.
+
+# Gado nas fazendas
+
+## Tronco e balança (cuidar do gado)
+Chegue ao tronco da fazenda e aperte E. Aparece cada animal com peso, bem-estar e o que está vencendo.
+- **Vacinar** (40 moedas, vale 30 dias), **Banho** (vale 10 dias), **Casco** (vale 25 dias), **Pesar** (grava o peso no SiraTech).
+- **Veterinário** (120 moedas): só aparece quando o animal está doente.
+- Vacina, banho ou casco vencidos baixam o bem-estar e o animal pode adoecer.
+- Botões **Inseminar...**, **Família** e **Preparar...** (este perto da exposição).
+Onde fica: tronco de cada fazenda. Tudo aparece também na ficha do animal no SiraTech.
+
+## Ordenhar e recolher o leite
+- Com o balde (tecla 6), aperte E perto de uma vaca adulta e sadia: +2 litros.
+- O latão da fazenda enche durante a noite. Aperte E no latão para pegar o leite.
+- Encha o cocho com E para o gado comer.
+Onde fica: dentro de cada fazenda.
+
+## Pasto, piquetes e silo
+Aperte E na porteira dos piquetes ou no silo para abrir "Pasto e silo".
+- São 2 piquetes. Enquanto o gado come num, o outro descansa e o capim cresce.
+- Botão **"Mudar o gado para cá"**: o outro piquete precisa ter pelo menos 30% de capim.
+- Pasto abaixo de 25% fica rapado: o gado engorda pouco e passa fome.
+- **Silo**: "Encher" usa 10 milhos e dá 20 tratos. "Tratar o gado" ajuda quando o pasto está ruim.
+Onde fica: porteira dos piquetes e silo, dentro de cada fazenda.
+
+## Vaqueiro
+O vaqueiro cuida do gado de uma fazenda toda manhã: banho, casco, vacina, veterinário, troca de piquete e silagem.
+- Custa 60 moedas por dia por fazenda. Se faltar dinheiro, ele vai embora.
+Onde fica: Cooperativa da Vila, seção "Vaqueiros das fazendas".
+
+## Leilão de gado
+Só na quinta-feira. Tem 4 lotes por dia. Ao arrematar, você dá um nome e escolhe a fazenda: o animal aparece no SiraTech com um brinco livre e a compra entra no Financeiro.
+Também dá para vender animais pelo leilão.
+Onde fica: ao lado da Cooperativa, na Vila.
+
+## Contrato do laticínio
+Toda semana a Cooperativa oferece um contrato de leite, queijo minas e manteiga, para entregar até sábado.
+- O botão "Entregar o que tenho" tira o que está na mochila.
+- Se não cumprir, recebe só o que entregou e paga multa de 15%.
+Onde fica: Cooperativa, na Vila.
+
+## Genética e inseminação
+Cada animal tem 3 notas de 1 a 5: **leite**, **peso** e **resistência**. Nota alta dá mais leite, mais peso ou menos doença.
+- No tronco, botão **"Inseminar..."** (vaca adulta, sadia e não prenha) abre o catálogo de sêmen. Cada touro tem suas notas e seu preço.
+- A gestação leva 9 dias. A cria puxa a média do pai e da mãe.
+- Cuidado: pai e mãe parentes fazem a cria perder pontos (aparece um aviso).
+Onde fica: tronco da fazenda, botão Inseminar.
+
+## Árvore da família
+Mostra pai, mãe, filhos e irmãos do animal. Clique num parente para ver a família dele.
+Onde fica: tronco da fazenda, botão "Família". No SiraTech: ficha do animal, aba GENEALOGIA.
+
+# Caminhão e cidade grande
+
+## Caminhão
+- Compre na Loja Agro por 2500 moedas (a partir do nível 3).
+- Para viajar, aperte E no caminhão. A viagem leva 5 horas e gasta 10 de energia, uma vez por dia.
+- É preciso sair entre 6h e 15h.
+Onde fica: saída leste da Vila.
+
+## Cidade grande
+- **Frigorífico**: compra animais com 300 kg ou mais.
+- **Touros de raça**: 2 por semana, com genética alta.
+- **Atacadista**: compra leite, laticínios e colheita. Vendendo 10 ou mais de uma vez, ganha +10%.
+- **Seguro rural** e **Exposição** (no dia dela).
+Onde fica: vá de caminhão.
+
+## Jornal da Vila
+Sai toda segunda. Traz a cotação do boi, os preços do atacadista, a previsão de 6 dias, os avisos da Defesa Civil, o contrato da semana, o leilão, as festas e a próxima exposição.
+Onde fica: banca de jornal da Vila.
+
+## Exposição agropecuária
+Acontece num sábado, a cada 28 dias, na cidade grande (vá de caminhão).
+- Nos 3 dias antes, no tronco, use **"Preparar..."**: escovar, tosar e ração especial. Cada um dá 1 ponto de preparo.
+- Animal doente, ou com banho ou vacina vencidos, é desclassificado.
+- Na cidade: "Entrar na exposição", inscreva até 3 animais e clique em "Começar o julgamento".
+- Prêmios: 1º lugar 1500 moedas, 2º 800, 3º 400, mais **fama**. A fama aumenta os preços de venda.
+- Tem também o concurso leiteiro.
+Onde fica: cidade grande, no dia da exposição. Os prêmios aparecem no SiraTech, na aba PRÊMIOS da ficha do animal.
+
+# Clima e seguro
+
+## Clima do dia
+- **Sol**: dia bom. **Chuva**: rega a horta sozinha.
+- **Tempestade**: quebra cercas. Conserte com E na cerca (2 madeiras).
+- **Seca**: precisa regar mais e a horta cresce devagar.
+- **Geada**: queima a horta (o morango aguenta). A lona protege.
+Onde fica: o clima de hoje e de amanhã aparece na mochila (I) e no calendário (K).
+
+## Clima forte e Defesa Civil
+De vez em quando vem um evento forte:
+- **Grande seca** (4 dias): o pasto não cresce e o leite cai.
+- **Geada forte** (2 dias): queima horta e pomar descobertos, e os bezerros podem pegar pneumonia.
+- **Temporal com raios**: pode derramar o tanque de leite ou quebrar a cerca (e o gado foge).
+- **Cheia do rio** (3 dias): estraga canteiros das fazendas e parte do pasto.
+A **Defesa Civil** avisa 3 dias e 1 dia antes, nos avisos da manhã, no jornal e na Loja.
+Onde fica: avisos da manhã (com o rádio), jornal da Vila e Loja Agro.
+
+## Proteções
+Compre uma vez na Loja Agro e vale para todas as fazendas:
+- **Cisterna** (900): na seca o leite não cai.
+- **Para-raios** (700): no temporal o tanque não derrama.
+- **Abrigo dos bezerros** (600): os bezerros não pegam friagem.
+- **Lona** (40 cada, até 9): cobre uma horta na geada.
+Onde fica: Loja Agro, na Vila.
+
+## Seguro rural
+Custa 250 moedas a cada 28 dias e renova sozinho. Quando um evento forte passa, o seguro paga 70% do prejuízo. Pode cancelar quando quiser.
+Onde fica: cidade grande, seção "Seguro rural". O pagamento aparece no Financeiro do SiraTech.
+
+# Jogo e SiraTech juntos
+
+## Ordens do escritório
+No SiraTech (aba JOGO) dá para mandar ordens: regar, colher, plantar, recolher o leite, encher o cocho, buscar vacas fugidas e vender no Mercado.
+- No modo **automático**, o peão faz na hora e aparece um aviso "Escritório: ...".
+- No modo **tarefa**, aparece um pino e uma seta no mapa. Ande até lá e aperte E em "Cumprir tarefa".
+- Se o escritório cancelar a ordem, ela some do jogo.
+Onde fica: os avisos aparecem no canto da tela do jogo.
+
+## O que passa para o SiraTech
+Tudo o que acontece com o gado no jogo aparece no SiraTech: peso, vacinas, atendimentos, compras e vendas, prêmios, genética e o clima da fazenda.
+Onde fica: no SiraTech, abas ANIMAIS, SAÚDE, FINANCEIRO e JOGO.

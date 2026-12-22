@@ -397,8 +397,8 @@ public class ConfigScreen extends JPanel {
 
         JPanel info = new JPanel(new GridLayout(0, 2, 8, 8));
         info.setBackground(Tema.CARD);
-        addI2(info, "TIPO DE BANCO",  "SQLite");
-        addI2(info, "ARQUIVO",        "siratech.db");
+        addI2(info, "TIPO DE BANCO",  "PostgreSQL (na internet)");
+        addI2(info, "BACKUPS EM",     "Documentos\\SiraTech Backups");
         addI2(info, "ANIMAIS",        String.valueOf(backend.animalService.totalAnimais()));
         addI2(info, "ALERTAS",        String.valueOf(backend.alertaService.listarTodos().size()));
         addI2(info, "BRINCOS",        String.valueOf(backend.colarService.listarTodos().size()));
@@ -410,18 +410,8 @@ public class ConfigScreen extends JPanel {
 
         JButton btnBackup = Tema.criarBotaoSecundario("BACKUP DO BANCO");
         btnBackup.setIcon(ico("download", 14));
-        btnBackup.addActionListener(e -> {
-            try {
-                File src = new File("siratech.db");
-                File dst = new File("siratech_backup_" + System.currentTimeMillis() + ".db");
-                java.nio.file.Files.copy(src.toPath(), dst.toPath());
-                LogAtividades.registrar(backend.authService.getUsuarioLogado(), "Gerou backup do banco");
-                JOptionPane.showMessageDialog(this, "Backup salvo: " + dst.getAbsolutePath(), "OK",
-                        JOptionPane.INFORMATION_MESSAGE);
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Erro: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
-            }
-        });
+        btnBackup.setToolTipText("Copia todas as tabelas do banco para um arquivo .zip em Documentos\\SiraTech Backups");
+        btnBackup.addActionListener(e -> fazerBackup(btnBackup));
 
         JButton btnOtimizar = Tema.criarBotaoPrimario("OTIMIZAR");
         btnOtimizar.setIcon(ico("zap", 14));
@@ -433,6 +423,51 @@ public class ConfigScreen extends JPanel {
         card.add(bots);
         p.add(card, BorderLayout.NORTH);
         return p;
+    }
+
+    /**
+     * Backup de verdade: lê todas as tabelas do banco (na internet) e salva um .zip
+     * com uma planilha por tabela em Documentos\SiraTech Backups. Não muda nada no banco.
+     */
+    void fazerBackup(JButton botao) {
+        String textoOriginal = botao.getText();
+        botao.setEnabled(false);
+        botao.setText("FAZENDO BACKUP...");
+        String usuario = backend.authService.getUsuarioLogado();
+        Fundo.carregar(() -> {
+            try { return (Object) new BackupService().gerar(); }
+            catch (Exception ex) { ex.printStackTrace(); return ex; }
+        }, r -> {
+            botao.setEnabled(true);
+            botao.setText(textoOriginal);
+            if (r instanceof BackupService.Resultado res) {
+                LogAtividades.registrar(usuario, "Gerou backup do banco: " + res.arquivo().getName());
+                mostrarBackupPronto(res);
+            } else {
+                Exception ex = (Exception) r;
+                JOptionPane.showMessageDialog(this,
+                        "Não foi possível fazer o backup.\nConfira a internet e tente de novo.\n\nDetalhe: " + ex.getMessage(),
+                        "Erro no backup", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+    }
+
+    private void mostrarBackupPronto(BackupService.Resultado res) {
+        String msg = "Backup salvo!\n\n"
+                + res.linhas().size() + " tabelas, " + res.totalLinhas() + " linhas no total.\n\n"
+                + "Arquivo: " + res.arquivo().getName() + "\n"
+                + "Pasta: " + res.arquivo().getParent() + "\n\n"
+                + "Dica: copie esse arquivo para um pen drive ou para a nuvem.";
+        Object[] ops = {"ABRIR PASTA", "OK"};
+        int op = JOptionPane.showOptionDialog(this, msg, "Backup pronto", JOptionPane.DEFAULT_OPTION,
+                JOptionPane.INFORMATION_MESSAGE, null, ops, ops[1]);
+        if (op == 0) {
+            try { Desktop.getDesktop().open(res.arquivo().getParentFile()); }
+            catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Abra a pasta: " + res.arquivo().getParent(), "Pasta do backup",
+                        JOptionPane.INFORMATION_MESSAGE);
+            }
+        }
     }
 
     // ─── Utilitários ──────────────────────────────────────────────────────────

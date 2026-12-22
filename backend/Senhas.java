@@ -48,6 +48,29 @@ public final class Senhas {
         }
     }
 
+    private static final java.util.Set<String> COMUNS = java.util.Set.of(
+            "123456", "1234567", "12345678", "123456789", "1234567890", "654321", "000000", "111111",
+            "123123", "admin", "admin1", "admin123", "administrador", "senha", "senha1", "senha123",
+            "password", "qwerty", "abc123", "siratech", "fazenda", "mudar123");
+
+    /**
+     * Diz se uma senha é fácil demais de adivinhar: curta (menos de 6), igual ao login,
+     * tudo o mesmo caractere, sequência (123456, 654321) ou das mais usadas (admin, senha...).
+     */
+    public static boolean fraca(String senha, String login) {
+        if (senha == null || senha.length() < 6) return true;
+        String s = senha.toLowerCase();
+        if (login != null && s.equals(login.toLowerCase())) return true;
+        if (COMUNS.contains(s)) return true;
+        if (s.chars().distinct().count() == 1) return true;
+        boolean sobe = true, desce = true;
+        for (int i = 1; i < s.length(); i++) {
+            if (s.charAt(i) != s.charAt(i - 1) + 1) sobe = false;
+            if (s.charAt(i) != s.charAt(i - 1) - 1) desce = false;
+        }
+        return sobe || desce;
+    }
+
     public static boolean estaCodificada(String guardada) {
         return guardada != null && guardada.startsWith(PREFIXO);
     }

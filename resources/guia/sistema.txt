@@ -1,0 +1,201 @@
+# Começando
+
+## Entrar no sistema
+- Digite o **USUÁRIO** e a **SENHA** e clique em **ENTRAR NO SISTEMA**.
+- Depois, escolha a fazenda clicando no cartão dela.
+- Se errar a senha 5 vezes, a conta fica bloqueada por 5 minutos.
+- Depois de 30 minutos sem mexer, o sistema sai sozinho e pede a senha de novo.
+Onde fica: tela de entrada do SiraTech.
+
+## Senha fraca: criar uma senha nova
+Se a sua senha for fácil de adivinhar (como 12345, 123456, admin, senha ou o próprio login), o sistema pede uma senha nova logo depois de entrar.
+- Digite a nova senha duas vezes e clique em **SALVAR NOVA SENHA**.
+- Ela precisa ter pelo menos 6 letras ou números.
+- Se clicar em **SAIR**, você volta para a entrada e não entra no sistema.
+Onde fica: aparece sozinho logo depois do login.
+Dica: misture letras e números, como boi2026verde. Não conte a senha para ninguém.
+
+## Trocar a senha
+- Clique em **CONFIG** e abra a aba **SEGURANÇA**.
+- Preencha **SENHA ATUAL**, **NOVA SENHA** e **CONFIRMAR NOVA SENHA**.
+- Clique em **ALTERAR SENHA**.
+Onde fica: CONFIG, aba SEGURANÇA.
+
+## Trocar de fazenda
+Clique no botão verde com o nome da fazenda, no topo à direita, e escolha outra fazenda. Todas as telas passam a mostrar a fazenda escolhida.
+Onde fica: topo à direita, botão com o nome da fazenda.
+
+## Sair ou trocar de usuário
+Clique em **TROCAR**, no topo à direita, e responda "Sim".
+Onde fica: topo à direita.
+
+## Buscar um animal, brinco ou fazenda
+Digite no campo **Buscar...** (no topo) e aperte **Enter**. Abre uma janela com os animais (pelo nome ou brinco), os brincos e as fazendas que combinam.
+Onde fica: campo Buscar, no menu do topo.
+
+## Abrir este guia
+Clique no botão **GUIA**, no topo à direita, ou aperte **F1** em qualquer tela.
+Onde fica: topo à direita, botão GUIA. Tecla F1.
+
+# Painel (Dashboard)
+
+## O que o painel mostra
+- Cartões com animais ativos, fazendas e lotes, alertas e brincos ativos. Clicar num cartão abre a tela dele.
+- O **mapa** da fazenda ao vivo: quem está dentro ou fora da área.
+- Gráficos do rebanho e dos alertas dos últimos 14 dias.
+- A tabela de animais monitorados. Dois cliques numa linha abrem a ficha do animal.
+A tela se atualiza sozinha a cada 30 segundos.
+Onde fica: menu do topo, **DASHBOARD**.
+
+## Usar o mapa
+- Clique numa vaca para abrir a ficha dela.
+- Clique no mapa (fora das vacas) para mostrar ou esconder os nomes.
+- O botão **Ver mundo** mostra todas as fazendas, cada uma no seu bioma. Clique numa fazenda para trocar para ela. **Voltar à fazenda** sai dessa visão.
+Onde fica: DASHBOARD, no mapa.
+
+# Animais
+
+## Cadastrar um animal
+- Clique em **ANIMAIS** e depois em **NOVO ANIMAL**.
+- Preencha nome, número do brinco, raça, sexo, fazenda, lote e situação. Pai, mãe, notas de genética e observações são opcionais.
+- Clique em **SALVAR**.
+O nome e o número do brinco são obrigatórios.
+Onde fica: ANIMAIS, aba CADASTRO & LISTA.
+
+## Editar ou remover um animal
+- Selecione o animal na tabela.
+- Para mudar dados, clique em **EDITAR**, altere e clique em **SALVAR**. **CANCELAR** desiste.
+- Para apagar, clique em **REMOVER** e confirme.
+Onde fica: ANIMAIS, aba CADASTRO & LISTA.
+
+## Ficha do animal
+Selecione o animal e clique em **DETALHES** (ou dê dois cliques na linha). A ficha tem:
+- Resumo: peso, bateria do brinco, vacinas em dia e alertas abertos.
+- Abas **DADOS**, **BRINCO**, **HISTÓRICO** (posições), **VACINAS**, **GENEALOGIA** (pai, mãe, filhos; clique num parente para ver a família dele) e **PRÊMIOS** (colocações na exposição do jogo).
+Onde fica: ANIMAIS → DETALHES. Também abre pelo mapa, pelo painel e pelos alertas.
+
+## Filtrar e exportar a lista
+- Abra a aba **FILTROS & BUSCA** e escolha lote, situação ou raça, ou digite no campo de busca.
+- **EXPORTAR CSV** gera uma planilha (abre no Excel) com todos os animais da fazenda. A mensagem mostra o nome do arquivo.
+Onde fica: ANIMAIS, aba FILTROS & BUSCA.
+
+# Brincos
+
+## Ver e ligar brincos
+- Na tela **BRINCOS** aparece cada brinco eletrônico, com bateria e sinal.
+- Para ligar a um animal: selecione o brinco, clique em **VINCULAR A ANIMAL** e escolha o animal.
+- Para soltar: selecione e clique em **LIBERAR**.
+- **DETALHES** (ou dois cliques) mostra tudo sobre o brinco.
+- A aba **MANUTENÇÃO** lista os brincos com bateria abaixo de 20%.
+Onde fica: menu do topo, **BRINCOS**.
+
+## Criar, editar ou excluir brincos (administrador)
+Só o administrador vê os botões **NOVO BRINCO**, **EDITAR**, **EXCLUIR** e **GERAR BRINCO**. O sistema pede a senha de novo para confirmar.
+Onde fica: BRINCOS, no topo da tela.
+
+# Fazendas
+
+## Cadastrar uma fazenda
+- Clique em **FAZENDAS** e abra a aba **CADASTRAR FAZENDA**.
+- Preencha nome, proprietário, município, estado e áreas.
+- Em **GEOFENCE** (a cerca virtual), informe o centro (latitude e longitude), o raio e a tolerância em metros.
+- Em **LOTES DA FAZENDA**, digite nome e hectares e clique em "Lote" para cada lote.
+- Clique em **CADASTRAR FAZENDA**.
+Onde fica: FAZENDAS, aba CADASTRAR FAZENDA.
+
+## Editar, ver ou excluir uma fazenda
+- Na aba **MINHAS FAZENDAS**, selecione a fazenda.
+- **EDITAR**: muda os dados. Clique em **SALVAR ALTERAÇÕES** no fim.
+- **DETALHES**: mostra os dados, os lotes (com "Novo Lote") e um relatório para exportar.
+- **EXCLUIR**: pede confirmação e que você digite o nome exato da fazenda.
+Onde fica: FAZENDAS, aba MINHAS FAZENDAS.
+
+# Alertas
+
+## Ver e resolver alertas
+O sino no topo mostra quantos alertas estão abertos. Clique nele ou em **ALERTAS**.
+- Os tipos são: animal fora da área, bateria baixa, brinco sem sinal e animal que voltou.
+- Selecione um alerta e clique em **RESOLVER SELECIONADO**, ou **RESOLVER TODOS** (só da fazenda escolhida).
+- Dois cliques num alerta abrem a ficha do animal.
+- A aba **HISTÓRICO** mostra também os já resolvidos. **EXPORTAR** gera um arquivo de texto.
+Onde fica: menu do topo, **ALERTAS**, ou o sino.
+
+## Criar um alerta à mão
+Na aba **CRIAR ALERTA**, escolha o animal e o tipo, escreva a mensagem e clique em **CRIAR ALERTA**.
+Onde fica: ALERTAS, aba CRIAR ALERTA.
+
+## Avisos na tela e som
+Quando chega um alerta novo aparece um aviso na tela e toca um som. Dá para ligar ou desligar os dois.
+Onde fica: CONFIG, aba NOTIFICAÇÕES.
+
+# Saúde
+
+## Lançar uma vacina
+- Clique em **SAÚDE**, aba **VACINAÇÃO**.
+- Escolha o animal e a vacina, e preencha a data da aplicação, a próxima dose (opcional), o veterinário e as observações.
+- Clique em **SALVAR VACINAÇÃO**.
+- A coluna de situação mostra **Em dia** (verde), **Vence...** (amarelo) ou **Vencida** (vermelho).
+- Para mudar ou apagar, selecione a vacina e clique em **EDITAR** ou **EXCLUIR**.
+Onde fica: SAÚDE, aba VACINAÇÃO.
+
+## Registrar um atendimento do veterinário
+- Na aba **HISTÓRICO VET.**, escolha o animal e a data.
+- Preencha o procedimento (obrigatório), o veterinário e as observações.
+- Clique em **REGISTRAR ATENDIMENTO**.
+Onde fica: SAÚDE, aba HISTÓRICO VET.
+
+# Financeiro
+
+## Lançar uma compra, venda ou abate
+- Clique em **FINANCEIRO**, aba **COMPRA / VENDA**.
+- Escolha o animal e o tipo (Venda, Compra ou Abate).
+- Preencha o valor (ex.: 1500.00), a data (dd/mm/aaaa) e a descrição.
+- Clique em **REGISTRAR TRANSAÇÃO**.
+- Para apagar, selecione no histórico e clique em **EXCLUIR**.
+Onde fica: FINANCEIRO, aba COMPRA / VENDA. O resumo fica na aba RESUMO FINANCEIRO.
+Dica: compras e vendas feitas no jogo (leilão, frigorífico, seguro) também aparecem aqui sozinhas.
+
+# Relatórios
+
+## Relatórios e exportar
+- Aba **GERAL**: resumo por fazenda e lote. **EXPORTAR RELATÓRIO GERAL** gera um arquivo de texto.
+- Aba **POR ANIMAL**: filtre por situação, lote ou nome. **EXPORTAR CSV** gera uma planilha.
+- Aba **POR FAZENDA**: dois cliques numa fazenda abrem os detalhes.
+Os arquivos ficam na pasta do programa, e a mensagem mostra o nome.
+Onde fica: menu do topo, **RELATÓRIOS**.
+
+# Jogo (escritório)
+
+## O que a tela JOGO mostra
+É o escritório da fazenda: mostra as moedas e o nível do jogo, se o simulador está aberto (AO VIVO) ou não, o celeiro, as missões do dia e o clima de cada fazenda (Defesa Civil, proteções e seguro).
+Onde fica: menu do topo, **JOGO**.
+
+## Mandar uma ordem para o jogo
+- Primeiro escolha **quem cumpre as ordens**: "O peão faz sozinho, na hora" ou "Vira tarefa para o fazendeiro".
+- No cartão da fazenda, clique em **Regar**, **Colher**, **Plantar...**, **Leite**, **Cocho** ou **Buscar fugidas**.
+- No cartão do celeiro, "Vender leite e colheita no Mercado".
+- Se o jogo estiver fechado, a ordem espera ele abrir.
+- Para cancelar, selecione uma ordem pendente em **ORDENS ENVIADAS** e clique em "Cancelar ordem pendente".
+Onde fica: JOGO.
+
+# Configurações
+
+## Abas da tela CONFIG
+- **SISTEMA**, **SEGURANÇA** (trocar senha), **NOTIFICAÇÕES** (avisos e som) e **LOG ATIVIDADES** (quem fez o quê; **EXPORTAR LOG** salva um arquivo): todos veem.
+- **USUÁRIOS** e **BANCO DE DADOS**: só o administrador vê.
+Onde fica: menu do topo, **CONFIG**.
+
+## Criar um usuário (administrador)
+- Em **CONFIG**, aba **USUÁRIOS**, clique em **NOVO USUÁRIO**.
+- Preencha login, nome, senha e perfil (Operador ou Administrador) e clique em OK.
+- Se a senha for fraca, a pessoa vai criar uma nova no primeiro acesso.
+Onde fica: CONFIG, aba USUÁRIOS (só administrador).
+
+## Fazer backup do banco (administrador)
+O backup guarda uma cópia de tudo (fazendas, animais, vacinas, financeiro, alertas, usuários e o jogo) num arquivo no computador. Ele só lê o banco e não muda nada.
+- Em **CONFIG**, aba **BANCO DE DADOS**, clique em **BACKUP DO BANCO**.
+- Espere a mensagem "Backup salvo!" (leva alguns segundos, precisa de internet).
+- O arquivo **.zip** fica em **Documentos\SiraTech Backups**. O botão **ABRIR PASTA** mostra onde está.
+- Dentro do .zip, cada tabela é uma planilha (abre no Excel), mais um arquivo LEIA-ME.
+Onde fica: CONFIG, aba BANCO DE DADOS (só administrador).
+Dica: faça backup toda semana e copie o arquivo para um pen drive ou para a nuvem.

@@ -8,6 +8,8 @@ public class AuthService {
 
     private Usuario usuarioLogado = null;
     private Fazenda fazendaAtiva  = null;
+    /** true quando quem entrou usou uma senha fraca (ex.: 12345): o sistema pede uma nova antes de continuar. */
+    private boolean senhaFraca = false;
 
     private final FazendaService fazendaService;
 
@@ -38,6 +40,7 @@ public class AuthService {
                     u.setSenha(Senhas.codificar(senha));
                 }
                 usuarioLogado = u;
+                senhaFraca = Senhas.fraca(senha, u.getLogin());
 
                 if (fazendaAtiva == null) {
                     fazendaAtiva = fazendaService.getFazendaPrincipal();
@@ -87,7 +90,29 @@ public class AuthService {
         if (!verificarSenha(atual)) return "A senha atual está errada.";
         if (nova == null || nova.length() < 6) return "A nova senha precisa ter pelo menos 6 caracteres.";
         if (nova.equals(atual)) return "A nova senha deve ser diferente da atual.";
+        if (Senhas.fraca(nova, usuarioLogado.getLogin()))
+            return "Essa senha é fácil demais de adivinhar (ex.: 123456, admin, senha ou o próprio login). Escolha outra.";
         if (!alterarSenha(usuarioLogado.getLogin(), nova)) return "Não foi possível salvar a nova senha.";
+        senhaFraca = false;
+        return null;
+    }
+
+    /** true se quem acabou de entrar precisa trocar a senha (a atual é fraca demais). */
+    public boolean precisaTrocarSenha() { return usuarioLogado != null && senhaFraca; }
+
+    /**
+     * Troca obrigatória logo depois do login com senha fraca (não pede a senha atual:
+     * a pessoa acabou de digitá-la). Retorna null se deu certo, ou a mensagem de erro.
+     */
+    public String definirSenhaNova(String nova, String repetida) {
+        if (usuarioLogado == null) return "Nenhum usuário logado.";
+        if (nova == null || nova.length() < 6) return "A nova senha precisa ter pelo menos 6 caracteres.";
+        if (!nova.equals(repetida)) return "As duas senhas não são iguais. Digite de novo.";
+        if (Senhas.conferir(nova, usuarioLogado.getSenha())) return "A nova senha deve ser diferente da atual.";
+        if (Senhas.fraca(nova, usuarioLogado.getLogin()))
+            return "Essa senha é fácil demais de adivinhar (ex.: 123456, admin, senha ou o próprio login). Escolha outra.";
+        if (!alterarSenha(usuarioLogado.getLogin(), nova)) return "Não foi possível salvar a nova senha. Confira a internet.";
+        senhaFraca = false;
         return null;
     }
 
@@ -129,7 +154,7 @@ public class AuthService {
     public void setFazendaAtiva(Fazenda f) { this.fazendaAtiva = f; }
     public Fazenda getFazendaAtiva()        { return fazendaAtiva; }
 
-    public void logout() { usuarioLogado = null; fazendaAtiva = null; }
+    public void logout() { usuarioLogado = null; fazendaAtiva = null; senhaFraca = false; }
     public boolean isLogado()         { return usuarioLogado != null; }
     public String getUsuarioLogado()  { return usuarioLogado != null ? usuarioLogado.getLogin() : null; }
     public Usuario getUsuarioAtual()  { return usuarioLogado; }

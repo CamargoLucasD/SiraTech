@@ -268,7 +268,12 @@ public class LoginScreen extends JPanel {
         formPanel.add(btnLogin, gbc);
 
         // Novas contas só são criadas por um administrador, em Config → Usuários.
-        JLabel lblConta = Tema.criarLabel("Sem acesso? Peça ao administrador.", Tema.F_SMALL, Tema.TEXT3);
+        JLabel lblConta = Tema.criarLabel("Sem acesso? Peça ao administrador.   ·   Ajuda: aperte F1", Tema.F_SMALL, Tema.TEXT3);
+        lblConta.setToolTipText("Clique para abrir o guia do sistema");
+        lblConta.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        lblConta.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseClicked(java.awt.event.MouseEvent e) { GuiaSistema.abrir(lblConta); }
+        });
         lblConta.setHorizontalAlignment(SwingConstants.CENTER);
         gbc.gridy = 6; gbc.insets = new Insets(0, 0, 0, 0);
         formPanel.add(lblConta, gbc);
@@ -337,6 +342,14 @@ public class LoginScreen extends JPanel {
             LogAtividades.registrar(u, "Login no sistema");
             campoUsuario.setText("");
             campoSenha.setText("");
+            // Senha fraca (ex.: 12345): só entra depois de criar uma senha nova.
+            if (backend.authService.precisaTrocarSenha() && !TrocaSenhaDialog.pedir(this, backend)) {
+                LogAtividades.registrar(u, "Saiu sem trocar a senha fraca");
+                backend.authService.logout();
+                lblErro.setForeground(Tema.AMBER);
+                lblErro.setText("Para entrar, crie uma senha nova (a atual é fácil demais).");
+                return;
+            }
             mainFrame.irParaSelecaoFazenda();
         } else if (result.startsWith("BLOQUEADO:")) {
             long seg = Long.parseLong(result.split(":")[1]);
