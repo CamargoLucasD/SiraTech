@@ -47,6 +47,7 @@ public class CadastroAnimalScreen extends JPanel {
 
     public void atualizar() {
         recarregarTabela();
+        recarregarPesos();
         // Recarrega o combo de fazendas (pode ter sido cadastrada uma nova)
         recarregarComboFazendas();
         // Recarrega o combo de lotes conforme a fazenda ativa atual
@@ -360,6 +361,123 @@ public class CadastroAnimalScreen extends JPanel {
         }
     }
 
+    private DefaultTableModel modeloPeso;
+    private JLabel lblPesoInfo;
+    private int pesoPedido = 0;
+
+    /** Busca as pesagens da fazenda (por trás, sem travar) e enche a tabela. */
+    void recarregarPesos() {
+        if (modeloPeso == null) return;
+        Fazenda fa = backend.getFazendaAtiva();
+        if (fa == null) { modeloPeso.setRowCount(0); return; }
+        final int meu = ++pesoPedido;
+        Fundo.carregar(() -> backend.historicoVetService.listarPesagens(fa.getId()), lista -> {
+            if (meu != pesoPedido) return;
+            modeloPeso.setRowCount(0);
+            for (HistoricoVet h : lista) {
+                Double kg = HistoricoVetService.pesoDe(h.getObservacoes());
+                Double antes = HistoricoVetService.pesoAntesDe(h.getObservacoes());
+                String variacao = kg == null || antes == null || antes <= 0 ? "—"
+                        : String.format("%+.1f kg", kg - antes);
+                modeloPeso.addRow(new Object[]{
+                        h.getAnimal() != null ? h.getAnimal().getNome() : "—",
+                        h.getDataStr(),
+                        kg == null ? "—" : String.format("%.1f", kg),
+                        variacao,
+                        h.getVeterinario() == null ? "—" : h.getVeterinario()});
+            }
+            if (lblPesoInfo != null) lblPesoInfo.setText(lista.isEmpty()
+                    ? "Nenhuma pesagem nesta fazenda ainda. Clique em REGISTRAR PESO."
+                    : lista.size() + " pesagem(ns). As da balança do jogo também aparecem aqui.");
+        });
+    }
+
+    private JDialog ultimaJanelaPeso;
+    JDialog ultimaJanelaPeso() { return ultimaJanelaPeso; }
+
+    /** Janela "Registrar peso": animal, data e peso. Grava na ficha e no histórico. */
+    void registrarPeso() {
+        Fazenda fa = backend.getFazendaAtiva();
+        if (fa == null) {
+            JOptionPane.showMessageDialog(this, "Escolha uma fazenda primeiro.", "Registrar peso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        List<Animal> animais = new java.util.ArrayList<>(backend.animalService.listarAtivosPorFazenda(fa.getId()));
+        if (animais.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Esta fazenda não tem animais ativos.", "Registrar peso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        animais.sort(java.util.Comparator.comparing(a -> a.getNome() == null ? "" : a.getNome().toLowerCase()));
+        String[] nomes = new String[animais.size()];
+        for (int i = 0; i < animais.size(); i++) {
+            Animal a = animais.get(i);
+            nomes[i] = a.getNome() + (a.getNumeroBrinco() != null && !a.getNumeroBrinco().isBlank() ? "  (brinco " + a.getNumeroBrinco() + ")" : "")
+                    + (a.getPeso() > 0 ? "  — " + String.format("%.1f", a.getPeso()) + " kg" : "");
+        }
+        JComboBox<String> cAnimal = Tema.criarCombo(nomes);
+        int sel = tabela != null ? tabela.getSelectedRow() : -1;
+        if (sel >= 0) {
+            Object nome = tabela.getValueAt(sel, 0);
+            for (int i = 0; i < animais.size(); i++) if (animais.get(i).getNome().equals(nome)) cAnimal.setSelectedIndex(i);
+        }
+        JTextField cData = Tema.criarCampo(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        JTextField cPeso = Tema.criarCampo("");
+        JLabel erro = Tema.criarLabel(" ", Tema.F_SMALL, Tema.RED);
+
+        JDialog d = new JDialog(SwingUtilities.getWindowAncestor(this), "Registrar peso", Dialog.ModalityType.APPLICATION_MODAL);
+        JPanel c = new JPanel();
+        c.setLayout(new BoxLayout(c, BoxLayout.Y_AXIS));
+        c.setBackground(Tema.CARD);
+        c.setBorder(BorderFactory.createEmptyBorder(16, 18, 14, 18));
+        for (JComponent[] par : new JComponent[][]{
+                {Tema.criarLabel("ANIMAL", Tema.F_SMALL, Tema.TEXT3), cAnimal},
+                {Tema.criarLabel("DATA (dd/mm/aaaa)", Tema.F_SMALL, Tema.TEXT3), cData},
+                {Tema.criarLabel("PESO (KG) — ex.: 412,5", Tema.F_SMALL, Tema.TEXT3), cPeso}}) {
+            for (JComponent k : par) { k.setAlignmentX(LEFT_ALIGNMENT); k.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36)); c.add(k); c.add(Box.createVerticalStrut(4)); }
+            c.add(Box.createVerticalStrut(6));
+        }
+        erro.setAlignmentX(LEFT_ALIGNMENT);
+        c.add(erro);
+        c.add(Box.createVerticalStrut(8));
+        JButton salvar = Tema.criarBotaoPrimario("SALVAR PESO");
+        JButton cancelar = Tema.criarBotaoSecundario("CANCELAR");
+        JPanel bots = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        bots.setOpaque(false);
+        bots.add(cancelar); bots.add(salvar);
+        bots.setAlignmentX(LEFT_ALIGNMENT);
+        c.add(bots);
+        cancelar.addActionListener(e -> d.dispose());
+        salvar.addActionListener(e -> {
+            java.time.LocalDate data;
+            double peso;
+            try { data = java.time.LocalDate.parse(cData.getText().trim(), java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")); }
+            catch (Exception ex) { erro.setText("Data inválida. Use dd/mm/aaaa (ex.: 22/12/2026)."); return; }
+            try { peso = Double.parseDouble(cPeso.getText().trim().replace("kg", "").trim().replace(',', '.')); }
+            catch (Exception ex) { erro.setText("Peso inválido. Digite só o número (ex.: 412,5)."); return; }
+            Animal a = animais.get(cAnimal.getSelectedIndex());
+            String quem = "Sistema (" + backend.authService.getUsuarioLogado() + ")";
+            salvar.setEnabled(false);
+            erro.setForeground(Tema.TEXT3);
+            erro.setText("Salvando...");
+            Fundo.carregar(() -> backend.historicoVetService.registrarPeso(a.getId(), data, peso, quem), msg -> {
+                salvar.setEnabled(true);
+                if (msg != null) { erro.setForeground(Tema.RED); erro.setText(msg); return; }
+                LogAtividades.registrar(backend.authService.getUsuarioLogado(),
+                        "Registrou peso de " + a.getNome() + ": " + String.format("%.1f", peso) + " kg");
+                d.dispose();
+                recarregarPesos();
+                recarregarTabela();
+            });
+        });
+        d.getRootPane().setDefaultButton(salvar);
+        d.setContentPane(c);
+        d.pack();
+        d.setSize(Math.max(420, d.getWidth()), d.getHeight());
+        d.setLocationRelativeTo(this);
+        ultimaJanelaPeso = d;
+        d.setVisible(true);
+    }
+
     private JPanel criarAbaPeso() {
         JPanel p = new JPanel(new BorderLayout(0, 10));
         p.setBackground(Tema.BG);
@@ -371,17 +489,20 @@ public class CadastroAnimalScreen extends JPanel {
         secHeader.add(Tema.criarLabel("HISTÓRICO DE PESO", Tema.F_LABEL, Tema.TEXT3));
         p.add(secHeader, BorderLayout.NORTH);
 
-        String[] cols = {"ANIMAL", "DATA", "PESO (KG)", "VARIAÇÃO"};
-        DefaultTableModel mp = new DefaultTableModel(cols, 0) {
+        String[] cols = {"ANIMAL", "DATA", "PESO (KG)", "VARIAÇÃO", "QUEM PESOU"};
+        modeloPeso = new DefaultTableModel(cols, 0) {
             public boolean isCellEditable(int r, int c) { return false; }
         };
-        p.add(Tema.criarScroll(Tema.criarTabela(mp)), BorderLayout.CENTER);
+        p.add(Tema.criarScroll(Tema.criarTabela(modeloPeso)), BorderLayout.CENTER);
 
         JPanel acoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         acoes.setBackground(Tema.BG);
         JButton btnAdd = Tema.criarBotaoPrimario("REGISTRAR PESO");
         btnAdd.setIcon(ico("plus", 14));
+        btnAdd.addActionListener(e -> registrarPeso());
         acoes.add(btnAdd);
+        lblPesoInfo = Tema.criarLabel("As pesagens da balança do jogo também aparecem aqui.", Tema.F_SMALL, Tema.TEXT3);
+        acoes.add(lblPesoInfo);
         p.add(acoes, BorderLayout.SOUTH);
         return p;
     }

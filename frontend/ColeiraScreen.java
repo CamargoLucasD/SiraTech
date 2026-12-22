@@ -119,13 +119,13 @@ public class ColeiraScreen extends JPanel {
         // StatCards
         List<Colar> todos = backend.colarService.listarTodos();
         long ativos   = todos.stream().filter(c -> !c.isDisponivel()).count();
-        long batBaixa = backend.colarService.colaresBateriaBaixa(20).size();
+        long batBaixa = backend.colarService.colaresBateriaBaixa(Preferencias.limiteBateria()).size();
 
         JPanel stats = new JPanel(new GridLayout(1, 3, 10, 0));
         stats.setBackground(Tema.BG);
         scTotal    = new StatCard("TOTAL",      String.valueOf(todos.size()), Tema.GREENL, "brincos");
         scEmUso    = new StatCard("EM USO",     String.valueOf(ativos),       Tema.CYAN,   "vinculadas");
-        scBatBaixa = new StatCard("BAT. BAIXA", String.valueOf(batBaixa),     Tema.AMBER,  "<20%");
+        scBatBaixa = new StatCard("BAT. BAIXA", String.valueOf(batBaixa),     Tema.AMBER,  "até " + Preferencias.limiteBateria() + "%");
         stats.add(scTotal);
         stats.add(scEmUso);
         stats.add(scBatBaixa);
@@ -204,7 +204,7 @@ public class ColeiraScreen extends JPanel {
         p.setBackground(Tema.BG);
         p.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
 
-        JLabel lblTit = Tema.criarLabel("BRINCOS COM BATERIA BAIXA (< 20%)", Tema.F_LABEL, Tema.RED);
+        JLabel lblTit = Tema.criarLabel("BRINCOS COM BATERIA BAIXA (ATÉ " + Preferencias.limiteBateria() + "%)", Tema.F_LABEL, Tema.RED);
         lblTit.setIcon(ico("alert-triangle", 14));
         lblTit.setIconTextGap(6);
         p.add(lblTit, BorderLayout.NORTH);
@@ -215,7 +215,7 @@ public class ColeiraScreen extends JPanel {
         };
 
         // lógica original preservada
-        for (Colar c : backend.colarService.colaresBateriaBaixa(20)) {
+        for (Colar c : backend.colarService.colaresBateriaBaixa(Preferencias.limiteBateria())) {
             String an = "—";
             for (Animal a : backend.animalService.listarTodos())
                 if (a.getColar() != null && a.getColar().getId().equals(c.getId())) {
@@ -230,7 +230,7 @@ public class ColeiraScreen extends JPanel {
         warn.setBackground(Tema.CARD);
         warn.setBorder(BorderFactory.createLineBorder(Tema.AMBER, 1));
         JLabel lblWarn = Tema.criarLabel(
-                "Brincos abaixo de 20% devem ser recarregadas em até 48h.", Tema.F_BODY, Tema.AMBER);
+                "Brincos com até " + Preferencias.limiteBateria() + "% devem ser recarregados em até 48h.", Tema.F_BODY, Tema.AMBER);
         lblWarn.setIcon(ico("alert-triangle", 14));
         lblWarn.setIconTextGap(6);
         warn.add(lblWarn);
@@ -247,7 +247,7 @@ public class ColeiraScreen extends JPanel {
         if (scTotal != null) {
             List<Colar> todosCols = backend.colarService.listarTodos();
             long emUso    = todosCols.stream().filter(c -> !c.isDisponivel()).count();
-            long batBaixa = backend.colarService.colaresBateriaBaixa(20).size();
+            long batBaixa = backend.colarService.colaresBateriaBaixa(Preferencias.limiteBateria()).size();
             scTotal.atualizar(String.valueOf(todosCols.size()));
             scEmUso.atualizar(String.valueOf(emUso));
             scBatBaixa.atualizar(String.valueOf(batBaixa));

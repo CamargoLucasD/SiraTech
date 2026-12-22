@@ -200,10 +200,24 @@ public class MainFrame extends JFrame {
                 yield configAtual = new ConfigScreen(this, backend);
             }
         };
+        nova.setName(NOMES[tela]);
         painelPrincipal.add(nova, NOMES[tela]);
         telaCriada[tela] = true;
         // Telas que só montam os dados no construtor já nascem atualizadas
         if (tela != TELA_CONFIG && tela != TELA_COLEIRAS && tela != TELA_FAZENDAS) atualizarTela(tela);
+    }
+
+    /**
+     * Mudou uma configuração que as telas usam ao serem montadas (ex.: limite de bateria):
+     * as outras telas são montadas de novo na próxima vez que forem abertas.
+     */
+    public void configuracaoMudou() {
+        for (int t = 0; t < NOMES.length; t++) {
+            if (t == TELA_CONFIG || !telaCriada[t]) continue;
+            for (Component c : painelPrincipal.getComponents())
+                if (NOMES[t].equals(c.getName())) { painelPrincipal.remove(c); break; }
+            telaCriada[t] = false;
+        }
     }
 
     public void irParaLogin() {

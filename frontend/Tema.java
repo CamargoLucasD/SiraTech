@@ -539,7 +539,7 @@ public class Tema {
             g.fillRect(0, 0, getWidth(), getHeight());
             int x = 10, h = 12, y = (getHeight() - h) / 2, w = Math.min(90, getWidth() - 60);
             if (pct >= 0 && w > 20) {
-                Color c = pct <= 20 ? RED : pct <= 50 ? AMBER : GREEN3;
+                Color c = pct <= Preferencias.limiteBateria() ? RED : pct <= 50 ? AMBER : GREEN3;
                 g.setColor(new Color(255, 255, 255, 18));
                 g.fillRoundRect(x, y, w, h, 5, 5);
                 g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 140));

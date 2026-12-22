@@ -15,6 +15,16 @@ final class Preferencias {
     static boolean somAvisos()             { return P.getBoolean("somAvisos", false); }
     static void somAvisos(boolean sim)     { P.putBoolean("somAvisos", sim); }
 
+    // ── Aba SISTEMA da tela CONFIG (valem neste computador) ──────────────────
+    static final int BATERIA_PADRAO = 20, TIMEOUT_PADRAO = 30;
+    static final int BATERIA_MIN = 5, BATERIA_MAX = 80, TIMEOUT_MIN = 5, TIMEOUT_MAX = 480;
+    /** Bateria em % a partir da qual o brinco conta como "bateria baixa". */
+    static int limiteBateria() { return Math.max(BATERIA_MIN, Math.min(BATERIA_MAX, P.getInt("limiteBateria", BATERIA_PADRAO))); }
+    static void limiteBateria(int pct) { P.putInt("limiteBateria", pct); }
+    /** Minutos sem mexer até o sistema sair sozinho. */
+    static int timeoutMin() { return Math.max(TIMEOUT_MIN, Math.min(TIMEOUT_MAX, P.getInt("timeoutMin", TIMEOUT_PADRAO))); }
+    static void timeoutMin(int min) { P.putInt("timeoutMin", min); }
+
     /** Toca um "plim-plom" curto de alerta (gerado na hora, sem arquivo de som). */
     static void tocarAlerta() {
         Fundo.executar(() -> {

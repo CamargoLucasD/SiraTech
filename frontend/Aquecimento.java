@@ -40,7 +40,7 @@ final class Aquecimento {
                 else            t.add(() -> b.loteService.listarAtivos());
             }
             case MainFrame.TELA_ALERTAS -> {
-                t.add(() -> b.colarService.colaresBateriaBaixa(20));
+                t.add(() -> b.colarService.colaresBateriaBaixa(Preferencias.limiteBateria()));
                 t.add(() -> b.rastreamentoService.totalRegistros());
                 if (fa != null) {
                     t.add(() -> b.alertaService.listarAtivosPorFazenda(fa.getId()));
@@ -54,7 +54,7 @@ final class Aquecimento {
                 t.add(() -> b.alertaService.listarAtivos());
                 t.add(() -> b.alertaService.listarTodos());
                 t.add(() -> b.colarService.listarTodos());
-                t.add(() -> b.colarService.colaresBateriaBaixa(20));
+                t.add(() -> b.colarService.colaresBateriaBaixa(Preferencias.limiteBateria()));
                 t.add(() -> b.animalService.listarTodos());
                 t.add(() -> b.loteService.listarAtivos());
             }
@@ -79,7 +79,7 @@ final class Aquecimento {
             }
             case MainFrame.TELA_COLEIRAS -> {
                 t.add(() -> b.colarService.listarTodos());
-                t.add(() -> b.colarService.colaresBateriaBaixa(20));
+                t.add(() -> b.colarService.colaresBateriaBaixa(Preferencias.limiteBateria()));
                 t.add(() -> b.animalService.listarTodos());
             }
             default -> {}

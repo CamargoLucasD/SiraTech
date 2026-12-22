@@ -20,11 +20,10 @@ public class LoginScreen extends JPanel {
     private BufferedImage imgFundo;
 
     // Timeout de sessão: 30 minutos
-    private static final long TIMEOUT_MS = 30 * 60 * 1000L;
     static long ultimaAtividade = System.currentTimeMillis();
 
     public static void registrarAtividade() { ultimaAtividade = System.currentTimeMillis(); }
-    public static boolean sessaoExpirou()   { return System.currentTimeMillis() - ultimaAtividade > TIMEOUT_MS; }
+    public static boolean sessaoExpirou()   { return System.currentTimeMillis() - ultimaAtividade > Preferencias.timeoutMin() * 60_000L; }
 
     // ── helper de ícone ──────────────────────────────────────────────────────
     private static FlatSVGIcon ico(String name, int size) {

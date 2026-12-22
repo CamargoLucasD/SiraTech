@@ -74,6 +74,14 @@ Selecione o animal e clique em **DETALHES** (ou dê dois cliques na linha). A fi
 - Abas **DADOS**, **BRINCO**, **HISTÓRICO** (posições), **VACINAS**, **GENEALOGIA** (pai, mãe, filhos; clique num parente para ver a família dele) e **PRÊMIOS** (colocações na exposição do jogo).
 Onde fica: ANIMAIS → DETALHES. Também abre pelo mapa, pelo painel e pelos alertas.
 
+## Registrar o peso (histórico de peso)
+- Clique em **ANIMAIS** e abra a aba **HISTÓRICO DE PESO**. A tabela mostra as pesagens da fazenda: animal, data, peso, quanto variou e quem pesou.
+- Clique em **REGISTRAR PESO**, escolha o animal, confira a data e digite o peso (ex.: 412,5).
+- Clique em **SALVAR PESO**. O peso também muda na ficha do animal.
+As pesagens feitas na balança do jogo aparecem aqui sozinhas.
+Onde fica: ANIMAIS, aba HISTÓRICO DE PESO.
+Dica: se um animal estiver selecionado na lista, ele já vem escolhido na janela.
+
 ## Filtrar e exportar a lista
 - Abra a aba **FILTROS & BUSCA** e escolha lote, situação ou raça, ou digite no campo de busca.
 - **EXPORTAR CSV** gera uma planilha (abre no Excel) com todos os animais da fazenda. A mensagem mostra o nome do arquivo.
@@ -86,7 +94,7 @@ Onde fica: ANIMAIS, aba FILTROS & BUSCA.
 - Para ligar a um animal: selecione o brinco, clique em **VINCULAR A ANIMAL** e escolha o animal.
 - Para soltar: selecione e clique em **LIBERAR**.
 - **DETALHES** (ou dois cliques) mostra tudo sobre o brinco.
-- A aba **MANUTENÇÃO** lista os brincos com bateria abaixo de 20%.
+- A aba **MANUTENÇÃO** lista os brincos com bateria baixa (20% ou menos, ou o limite escolhido em CONFIG → SISTEMA).
 Onde fica: menu do topo, **BRINCOS**.
 
 ## Criar, editar ou excluir brincos (administrador)
@@ -181,9 +189,24 @@ Onde fica: JOGO.
 # Configurações
 
 ## Abas da tela CONFIG
-- **SISTEMA**, **SEGURANÇA** (trocar senha), **NOTIFICAÇÕES** (avisos e som) e **LOG ATIVIDADES** (quem fez o quê; **EXPORTAR LOG** salva um arquivo): todos veem.
+- **SISTEMA**, **SEGURANÇA** (trocar senha), **NOTIFICAÇÕES** (avisos e som) e **LOG ATIVIDADES** (quem fez o quê): todos veem.
 - **USUÁRIOS** e **BANCO DE DADOS**: só o administrador vê.
 Onde fica: menu do topo, **CONFIG**.
+
+## Bateria baixa e tempo para sair sozinho
+- Em **CONFIG**, aba **SISTEMA**:
+- **Limite de bateria baixa (%)**: brinco com essa bateria ou menos aparece como "bateria baixa" em Brincos, Alertas e Relatórios. O padrão é 20%.
+- **Sair sozinho depois de (minutos sem mexer)**: depois desse tempo parado, o sistema pede a senha de novo. O padrão é 30 minutos.
+- Clique em **SALVAR**. **RESTAURAR PADRÕES** volta para 20% e 30 minutos.
+Essas configurações valem no computador onde foram feitas.
+Onde fica: CONFIG, aba SISTEMA.
+
+## Registro de atividades (log)
+O sistema anota quem fez o quê: entradas, cadastros, backups, pesagens, trocas de senha... O registro fica guardado no computador e continua lá quando você fecha e abre o sistema.
+- **EXPORTAR LOG** salva tudo num arquivo de texto.
+- **LIMPAR LOG** apaga o registro (pede confirmação e não dá para desfazer).
+Onde fica: CONFIG, aba LOG ATIVIDADES.
+Dica: antes de limpar, use EXPORTAR LOG para guardar uma cópia.
 
 ## Criar um usuário (administrador)
 - Em **CONFIG**, aba **USUÁRIOS**, clique em **NOVO USUÁRIO**.
@@ -199,3 +222,10 @@ O backup guarda uma cópia de tudo (fazendas, animais, vacinas, financeiro, aler
 - Dentro do .zip, cada tabela é uma planilha (abre no Excel), mais um arquivo LEIA-ME.
 Onde fica: CONFIG, aba BANCO DE DADOS (só administrador).
 Dica: faça backup toda semana e copie o arquivo para um pen drive ou para a nuvem.
+
+## Conferir os dados (administrador)
+Procura problemas nos cadastros. Só lê o banco e não muda nada.
+- Em **CONFIG**, aba **BANCO DE DADOS**, clique em **CONFERIR DADOS**.
+- Aparece uma lista com: animais sem fazenda, número de brinco repetido, vacinas vencidas, brincos com bateria baixa e animais sem brinco eletrônico.
+- Cada item diz onde corrigir. Se estiver tudo certo, aparece "Tudo certo!".
+Onde fica: CONFIG, aba BANCO DE DADOS (só administrador).

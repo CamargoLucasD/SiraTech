@@ -126,7 +126,7 @@ public class RelatoriosScreen extends JPanel {
         stats.add(new StatCard("BRINCOS",    String.valueOf(backend.colarService.listarTodos().size()),     Tema.CYAN,   "total"));
         stats.add(new StatCard("FAZENDAS",   String.valueOf(backend.fazendaService.listarTodas().size()),   Tema.PURPLE, "cadastradas"));
         stats.add(new StatCard("EM USO",     String.valueOf(backend.totalColaresAtivos()),                  Tema.CYAN,   "brincos ativos"));
-        stats.add(new StatCard("BAT. BAIXA", String.valueOf(backend.colarService.colaresBateriaBaixa(20).size()), Tema.AMBER, "< 20%"));
+        stats.add(new StatCard("BAT. BAIXA", String.valueOf(backend.colarService.colaresBateriaBaixa(Preferencias.limiteBateria()).size()), Tema.AMBER, "até " + Preferencias.limiteBateria() + "%"));
         p.add(stats, BorderLayout.NORTH);
 
         // Card tabela resumo por fazenda/lote

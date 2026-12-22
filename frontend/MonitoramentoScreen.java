@@ -162,7 +162,7 @@ public class MonitoramentoScreen extends JPanel {
         StatCard cardAlertas = new StatCard("ALERTAS ATIVOS",
                 String.valueOf(alertasDaFazenda().size()), Tema.RED, "pendentes");
         StatCard cardBat = new StatCard("BATERIA BAIXA",
-                String.valueOf(backend.colarService.colaresBateriaBaixa(20).size()), Tema.AMBER, "< 20%");
+                String.valueOf(backend.colarService.colaresBateriaBaixa(Preferencias.limiteBateria()).size()), Tema.AMBER, "até " + Preferencias.limiteBateria() + "%");
         StatCard cardRast = new StatCard("RASTREAMENTOS",
                 String.valueOf(backend.rastreamentoService.totalRegistros()), Tema.CYAN, "posições");
 

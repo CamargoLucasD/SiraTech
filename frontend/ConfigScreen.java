@@ -89,27 +89,21 @@ public class ConfigScreen extends JPanel {
         card.add(secHeader);
         card.add(Box.createVerticalStrut(10));
 
-        JTextField cNome    = Tema.criarCampo("SIRATECH");    cNome.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        JTextField cLimBat  = Tema.criarCampo("20");          cLimBat.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        JTextField cFreq    = Tema.criarCampo("5");           cFreq.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        JTextField cTimeout = Tema.criarCampo("30");          cTimeout.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        JComboBox<String> cIdioma = Tema.criarCombo("Português (BR)", "English", "Español");
-        cIdioma.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        JComboBox<String> cTema = Tema.criarCombo("Verde Escuro (Padrão)", "Azul Escuro", "Cinza");
-        cTema.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        JTextField cLimBat  = Tema.criarCampo(String.valueOf(Preferencias.limiteBateria()));  cLimBat.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        JTextField cTimeout = Tema.criarCampo(String.valueOf(Preferencias.timeoutMin()));     cTimeout.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
 
-        card.add(Tema.criarLabel("NOME DO SISTEMA", Tema.F_SMALL, Tema.TEXT3));
-        card.add(Box.createVerticalStrut(4)); card.add(cNome); card.add(Box.createVerticalStrut(10));
-        card.add(Tema.criarLabel("LIMIAR BATERIA BAIXA (%)", Tema.F_SMALL, Tema.TEXT3));
-        card.add(Box.createVerticalStrut(4)); card.add(cLimBat); card.add(Box.createVerticalStrut(10));
-        card.add(Tema.criarLabel("FREQUÊNCIA RASTREAMENTO (MIN)", Tema.F_SMALL, Tema.TEXT3));
-        card.add(Box.createVerticalStrut(4)); card.add(cFreq); card.add(Box.createVerticalStrut(10));
-        card.add(Tema.criarLabel("TIMEOUT SESSÃO (MIN)", Tema.F_SMALL, Tema.TEXT3));
-        card.add(Box.createVerticalStrut(4)); card.add(cTimeout); card.add(Box.createVerticalStrut(10));
-        card.add(Tema.criarLabel("IDIOMA", Tema.F_SMALL, Tema.TEXT3));
-        card.add(Box.createVerticalStrut(4)); card.add(cIdioma); card.add(Box.createVerticalStrut(10));
-        card.add(Tema.criarLabel("TEMA DO SISTEMA", Tema.F_SMALL, Tema.TEXT3));
-        card.add(Box.createVerticalStrut(4)); card.add(cTema); card.add(Box.createVerticalStrut(14));
+        card.add(Tema.criarLabel("LIMITE DE BATERIA BAIXA (%)", Tema.F_SMALL, Tema.TEXT3));
+        card.add(Box.createVerticalStrut(4)); card.add(cLimBat); card.add(Box.createVerticalStrut(2));
+        card.add(Tema.criarLabel("Brinco com essa bateria ou menos aparece como \"bateria baixa\" (Brincos, Alertas e Relatórios). De "
+                + Preferencias.BATERIA_MIN + " a " + Preferencias.BATERIA_MAX + ".", Tema.F_SMALL, Tema.TEXT2));
+        card.add(Box.createVerticalStrut(12));
+        card.add(Tema.criarLabel("SAIR SOZINHO DEPOIS DE (MINUTOS SEM MEXER)", Tema.F_SMALL, Tema.TEXT3));
+        card.add(Box.createVerticalStrut(4)); card.add(cTimeout); card.add(Box.createVerticalStrut(2));
+        card.add(Tema.criarLabel("Depois desse tempo parado, o sistema pede a senha de novo. De "
+                + Preferencias.TIMEOUT_MIN + " a " + Preferencias.TIMEOUT_MAX + ".", Tema.F_SMALL, Tema.TEXT2));
+        card.add(Box.createVerticalStrut(4));
+        card.add(Tema.criarLabel("Estas configurações valem neste computador.", Tema.F_SMALL, Tema.TEXT3));
+        card.add(Box.createVerticalStrut(14));
 
         JPanel botoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         botoes.setBackground(Tema.CARD);
@@ -117,19 +111,26 @@ public class ConfigScreen extends JPanel {
         JButton bSalvar = Tema.criarBotaoPrimario("SALVAR");
         bSalvar.setIcon(ico("save", 14));
         bSalvar.addActionListener(e -> {
-            LogAtividades.registrar(backend.authService.getUsuarioLogado(), "Alterou configurações gerais");
-            JOptionPane.showMessageDialog(this, "Configurações salvas!", "OK", JOptionPane.INFORMATION_MESSAGE);
+            String erro = salvarSistema(cLimBat.getText(), cTimeout.getText());
+            if (erro != null) {
+                JOptionPane.showMessageDialog(this, erro, "Confira os valores", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            JOptionPane.showMessageDialog(this, "Configurações salvas!\nBateria baixa: até " + Preferencias.limiteBateria()
+                    + "%\nSair sozinho depois de " + Preferencias.timeoutMin() + " minutos sem mexer.", "OK", JOptionPane.INFORMATION_MESSAGE);
         });
+
+        for (Component k : card.getComponents()) if (k instanceof JComponent jc) jc.setAlignmentX(LEFT_ALIGNMENT);
+        botoes.setAlignmentX(LEFT_ALIGNMENT);
 
         JButton bReset = Tema.criarBotaoSecundario("RESTAURAR PADRÕES");
         bReset.setIcon(ico("rotate-ccw", 14));
         bReset.addActionListener(e -> {
-            cNome.setText("SIRATECH");
-            cLimBat.setText("20");
-            cFreq.setText("5");
-            cTimeout.setText("30");
-            cIdioma.setSelectedIndex(0);
-            cTema.setSelectedIndex(0);
+            cLimBat.setText(String.valueOf(Preferencias.BATERIA_PADRAO));
+            cTimeout.setText(String.valueOf(Preferencias.TIMEOUT_PADRAO));
+            salvarSistema(cLimBat.getText(), cTimeout.getText());
+            JOptionPane.showMessageDialog(this, "Voltou para o padrão: bateria baixa até " + Preferencias.BATERIA_PADRAO
+                    + "% e sair sozinho depois de " + Preferencias.TIMEOUT_PADRAO + " minutos.", "OK", JOptionPane.INFORMATION_MESSAGE);
         });
 
         botoes.add(bSalvar); botoes.add(bReset);
@@ -277,7 +278,7 @@ public class ConfigScreen extends JPanel {
         card.add(Box.createVerticalStrut(10));
 
         JCheckBox chkFora    = criarCheck("Alerta quando animal sair do geofence", true);
-        JCheckBox chkBateria = criarCheck("Alerta de bateria baixa (<20%)", true);
+        JCheckBox chkBateria = criarCheck("Alerta de bateria baixa (até " + Preferencias.limiteBateria() + "%)", true);
         JCheckBox chkVacina  = criarCheck("Lembrete de vacinação (30 dias antes)", true);
         JCheckBox chkSinal   = criarCheck("Alerta de brinco sem sinal", true);
 
@@ -349,7 +350,16 @@ public class ConfigScreen extends JPanel {
 
         JButton btnLimpar = Tema.criarBotaoSecundario("LIMPAR LOG");
         btnLimpar.setIcon(ico("trash-2", 14));
-        btnLimpar.addActionListener(e -> lm.clear());
+        btnLimpar.addActionListener(e -> {
+            int op = JOptionPane.showConfirmDialog(this,
+                    "Apagar todo o registro de atividades?\nIsso não pode ser desfeito (dica: use EXPORTAR LOG antes).",
+                    "Limpar log", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (op != JOptionPane.YES_OPTION) return;
+            LogAtividades.limpar();
+            LogAtividades.registrar(backend.authService.getUsuarioLogado(), "Limpou o log de atividades");
+            lm.clear();
+            for (String l : LogAtividades.getLogs()) lm.addElement(l);
+        });
 
         JButton btnExport = Tema.criarBotaoSecundario("EXPORTAR LOG");
         btnExport.setIcon(ico("download", 14));
@@ -413,16 +423,109 @@ public class ConfigScreen extends JPanel {
         btnBackup.setToolTipText("Copia todas as tabelas do banco para um arquivo .zip em Documentos\\SiraTech Backups");
         btnBackup.addActionListener(e -> fazerBackup(btnBackup));
 
-        JButton btnOtimizar = Tema.criarBotaoPrimario("OTIMIZAR");
-        btnOtimizar.setIcon(ico("zap", 14));
-        btnOtimizar.addActionListener(e -> {
-            LogAtividades.registrar(backend.authService.getUsuarioLogado(), "Otimizou banco de dados");
-            JOptionPane.showMessageDialog(this, "Banco otimizado!", "OK", JOptionPane.INFORMATION_MESSAGE);
-        });
-        bots.add(btnBackup); bots.add(btnOtimizar);
+        JButton btnConferir = Tema.criarBotaoPrimario("CONFERIR DADOS");
+        btnConferir.setIcon(ico("check-circle", 14));
+        btnConferir.setToolTipText("Procura problemas nos cadastros (só lê o banco, não muda nada)");
+        btnConferir.addActionListener(e -> conferirDados(btnConferir));
+        bots.add(btnBackup); bots.add(btnConferir);
         card.add(bots);
         p.add(card, BorderLayout.NORTH);
         return p;
+    }
+
+    /** Confere e guarda a aba SISTEMA. Retorna null se deu certo, ou o que está errado. */
+    String salvarSistema(String bateria, String minutos) {
+        int b, m;
+        try { b = Integer.parseInt(bateria.trim().replace("%", "")); }
+        catch (Exception ex) { return "O limite de bateria precisa ser um número (ex.: 20)."; }
+        try { m = Integer.parseInt(minutos.trim()); }
+        catch (Exception ex) { return "O tempo para sair sozinho precisa ser um número de minutos (ex.: 30)."; }
+        if (b < Preferencias.BATERIA_MIN || b > Preferencias.BATERIA_MAX)
+            return "O limite de bateria precisa ficar entre " + Preferencias.BATERIA_MIN + "% e " + Preferencias.BATERIA_MAX + "%.";
+        if (m < Preferencias.TIMEOUT_MIN || m > Preferencias.TIMEOUT_MAX)
+            return "O tempo para sair sozinho precisa ficar entre " + Preferencias.TIMEOUT_MIN + " e " + Preferencias.TIMEOUT_MAX + " minutos.";
+        Preferencias.limiteBateria(b);
+        Preferencias.timeoutMin(m);
+        Cache.limpar();
+        if (mainFrame != null) mainFrame.configuracaoMudou();   // telas mostram o limite novo
+        LogAtividades.registrar(backend.authService.getUsuarioLogado(),
+                "Alterou configurações: bateria baixa até " + b + "%, sair sozinho em " + m + " min");
+        return null;
+    }
+
+    /** CONFERIR DADOS: lista problemas nos cadastros (só lê o banco). */
+    void conferirDados(JButton botao) {
+        String texto = botao.getText();
+        botao.setEnabled(false);
+        botao.setText("CONFERINDO...");
+        int limite = Preferencias.limiteBateria();
+        Fundo.carregar(() -> {
+            try { return (Object) new ConferenciaService(backend).conferir(limite); }
+            catch (Exception ex) { ex.printStackTrace(); return ex; }
+        }, r -> {
+            botao.setEnabled(true);
+            botao.setText(texto);
+            if (r instanceof Exception ex) {
+                JOptionPane.showMessageDialog(this, "Não foi possível conferir. Confira a internet.\n\nDetalhe: " + ex.getMessage(),
+                        "Erro", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            @SuppressWarnings("unchecked")
+            java.util.List<ConferenciaService.Secao> secoes = (java.util.List<ConferenciaService.Secao>) r;
+            LogAtividades.registrar(backend.authService.getUsuarioLogado(), "Conferiu os dados do banco");
+            mostrarConferencia(secoes);
+        });
+    }
+
+    private JDialog ultimaConferencia;
+    JDialog ultimaConferencia() { return ultimaConferencia; }
+
+    private void mostrarConferencia(java.util.List<ConferenciaService.Secao> secoes) {
+        int total = 0;
+        for (ConferenciaService.Secao s : secoes) total += s.itens().size();
+        StringBuilder h = new StringBuilder("<html><body style='font-family:Segoe UI; color:#e6f5e8; margin:10px'>");
+        h.append(total == 0 ? "<p style='color:#78e678; font-size:13px'><b>Tudo certo! Nenhum problema encontrado.</b></p>"
+                : "<p style='font-size:12px'>Foram encontrados <b>" + total + "</b> ponto(s) para olhar:</p>");
+        for (ConferenciaService.Secao s : secoes) {
+            int n = s.itens().size();
+            h.append("<p style='margin-top:12px; font-size:12px; color:").append(n == 0 ? "#48c748" : "#f0a01e").append("'><b>")
+             .append(n == 0 ? "✔ " : "").append(esc(s.titulo())).append(n == 0 ? " — nenhum" : " — " + n).append("</b></p>");
+            if (n > 0) {
+                h.append("<p style='color:#a0c8a5; font-size:11px'>").append(esc(s.explica())).append("</p><ul style='margin-top:2px'>");
+                int max = Math.min(n, 60);
+                for (int i = 0; i < max; i++) h.append("<li style='font-size:11px'>").append(esc(s.itens().get(i))).append("</li>");
+                if (n > max) h.append("<li style='font-size:11px'><i>... e mais ").append(n - max).append("</i></li>");
+                h.append("</ul>");
+            }
+        }
+        h.append("</body></html>");
+        JEditorPane ep = new JEditorPane("text/html", h.toString());
+        ep.setEditable(false);
+        ep.setBackground(Tema.CARD);
+        ep.setCaretPosition(0);
+        JScrollPane sc = new JScrollPane(ep);
+        sc.setBorder(BorderFactory.createLineBorder(Tema.BORDER, 1));
+        sc.setPreferredSize(new Dimension(640, 460));
+        JDialog d = new JDialog(SwingUtilities.getWindowAncestor(this), "Conferência dos dados", Dialog.ModalityType.MODELESS);
+        JPanel c = new JPanel(new BorderLayout(0, 10));
+        c.setBackground(Tema.BG);
+        c.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        c.add(sc, BorderLayout.CENTER);
+        JButton ok = Tema.criarBotaoPrimario("FECHAR");
+        ok.addActionListener(e -> d.dispose());
+        JPanel sul = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        sul.setOpaque(false);
+        sul.add(ok);
+        c.add(sul, BorderLayout.SOUTH);
+        d.setContentPane(c);
+        d.pack();
+        d.setLocationRelativeTo(this);
+        ultimaConferencia = d;
+        d.setVisible(true);
+    }
+
+    private static String esc(String s) {
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     /**
