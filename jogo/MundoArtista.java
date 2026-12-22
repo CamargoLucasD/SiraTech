@@ -160,7 +160,8 @@ public final class MundoArtista {
         g.setPaint(grama());
         g.fill(area);
 
-        List<Trecho> ts = estradas(m);
+        // mundo aberto: as estradas de verdade são do Campo (as da grade antiga não batem mais com os lotes)
+        List<Trecho> ts = List.of();
         // 1º as bordas escuras e a grama pisada, depois a terra (cruzamentos ficam limpos)
         for (Trecho t : ts) {
             if (!t.r().intersects(vis)) continue;

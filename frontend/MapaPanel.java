@@ -1041,7 +1041,7 @@ public class MapaPanel extends JPanel {
                 g = img.createGraphics();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g.scale(ESC_CAMPO, ESC_CAMPO);
-                for (double[] a : c.arvores) copinha(g, a[0], a[1] - 30, 30, est.paletaCopa((int) a[2] % 100));
+                for (double[] a : c.arvores) copinha(g, a[0], a[1] - 30, 30, paletaDoCampo((int) a[2], est));
                 g.dispose();
                 campoMundo = img;
                 campoMundoDe = c;
@@ -1128,6 +1128,14 @@ public class MapaPanel extends JPanel {
         return img;
     }
 
+    /** Cor da copa de cada tipo de árvore do campo (mundo aberto: caatinga acinzentada, palmeira verde-clara). */
+    private static Color[] paletaDoCampo(int tipo, jogo.Estacao est) {
+        if (tipo >= jogo.Campo.ARV_PALMEIRA) return new Color[]{new Color(120, 186, 96), new Color(84, 156, 68), new Color(44, 96, 40)};
+        if (tipo >= jogo.Campo.ARV_CAATINGA) return new Color[]{new Color(168, 176, 128), new Color(118, 128, 88), new Color(70, 78, 52)};
+        if (tipo >= jogo.Campo.ARV_CERRADO) return new Color[]{new Color(168, 172, 100), new Color(116, 124, 64), new Color(62, 70, 36)};
+        return est.paletaCopa(tipo % 100);
+    }
+
     private static void copinha(Graphics2D g, double x, double y, double r, Color[] pal) {
         g.setColor(new Color(0, 0, 0, 60));
         g.fill(new java.awt.geom.Ellipse2D.Double(x - r + 6, y - r + 8, r * 2, r * 2));
@@ -1197,6 +1205,7 @@ public class MapaPanel extends JPanel {
             String nome = l.nome();
             String sub = switch (l.tipo) {
                 case FAZENDA -> cont[l.indice][0] + (cont[l.indice][0] == 1 ? " animal" : " animais")
+                        + (l.bioma != null ? "  ·  " + l.bioma.nome : "")   // mundo aberto: o bioma da fazenda
                         + (cont[l.indice][1] > 0 ? "  ·  " + cont[l.indice][1] + " fora!" : "");
                 case CIDADE -> "mercado · loja · veterinário";
                 case LIVRE -> "à venda";

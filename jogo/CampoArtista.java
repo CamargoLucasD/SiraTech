@@ -48,10 +48,12 @@ public final class CampoArtista {
         g.drawImage(var, 0, 0, c.largura, c.altura, null);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, interp == null ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : interp);
 
-        chaoDasRegioes(g, c, vis);
+        chaoDosBiomas(g, c, vis);
         for (Campo.Coisa k : c.coisas) if (k.tipo() == Campo.COLINA && perto(vis, k.x(), k.y(), k.tam() * 1.3)) colina(g, k);
         for (Campo.Coisa k : c.coisas) if (k.tipo() == Campo.FOLHAS && perto(vis, k.x(), k.y(), 40)) folhas(g, k);
-        for (Campo.Coisa k : c.coisas) if (k.tipo() == Campo.MATO && perto(vis, k.x(), k.y(), 40)) mato(g, k);
+        for (Campo.Coisa k : c.coisas) if (k.tipo() == Campo.MATO && perto(vis, k.x(), k.y(), 40)) mato(g, k, c);
+        for (Campo.Coisa k : c.coisas) if (k.tipo() == Campo.CAPIM && perto(vis, k.x(), k.y(), 40)) capimBaixo(g, k);
+        for (Campo.Coisa k : c.coisas) if (k.tipo() == Campo.BREJO && perto(vis, k.x(), k.y(), 40)) brejo(g, k);
         for (Campo.Coisa k : c.coisas) if (k.tipo() == Campo.FLORES && perto(vis, k.x(), k.y(), 40)) flores(g, k, est);
 
         for (Campo.Pasto p : c.pastos) if (p.r().intersects(vis.getX() - 40, vis.getY() - 40, vis.getWidth() + 80, vis.getHeight() + 80)) pastoChao(g, p);
@@ -67,7 +69,7 @@ public final class CampoArtista {
 
         for (Campo.Pasto p : c.pastos) if (p.r().intersects(expandir(vis, 60))) pastoCerca(g, p);
         for (Campo.Coisa k : c.coisas) {
-            if (!perto(vis, k.x(), k.y(), k.tipo() == Campo.ROCHA ? k.tam() * 1.3 : k.tipo() == Campo.CUPIM ? 90 : 60)) continue;
+            if (!perto(vis, k.x(), k.y(), k.tipo() == Campo.ROCHA ? k.tam() * 1.3 : k.tipo() == Campo.CUPIM || k.tipo() == Campo.CACTO ? 90 : 60)) continue;
             switch (k.tipo()) {
                 case Campo.PEDRA -> { if (!k.pedregulho()) pedra(g, k); }
                 case Campo.TOCO -> toco(g, k);
@@ -76,6 +78,7 @@ public final class CampoArtista {
                 case Campo.MOITA -> moita(g, k);
                 case Campo.CUPIM -> cupim(g, k);
                 case Campo.ROCHA -> rocha(g, k);
+                case Campo.CACTO -> cacto(g, k);
                 default -> { }
             }
         }
@@ -135,7 +138,9 @@ public final class CampoArtista {
         g.fill(new Ellipse2D.Double(k.x() - r * 0.6, k.y() - r * 0.4, r * 2, r * 1.6));
     }
 
-    private static void mato(Graphics2D g, Campo.Coisa k) {
+    private static void mato(Graphics2D g, Campo.Coisa k, Campo c) {
+        backend.Mundo.Bioma b = c.biomaEm(k.x(), k.y());
+        if (b == backend.Mundo.Bioma.CAATINGA) { matoSeco(g, k); return; }
         Random r = new Random(k.semente());
         g.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         int n = (int) (k.tam() * 1.1);
@@ -648,65 +653,239 @@ public final class CampoArtista {
         return (x & 0xffffff) / (double) 0x1000000;
     }
 
-    /** Chão de cada região: folhas da mata, capim dourado do cerrado, cascalho da serra. */
-    private static void chaoDasRegioes(Graphics2D g, Campo c, Rectangle2D vis) {
-        for (var e : c.regioes.entrySet()) {
-            Rectangle2D r = e.getValue();
-            if (!r.intersects(vis)) continue;
-            Rectangle2D a = r.createIntersection(expandir(vis, 40));
-            Shape clip0 = g.getClip();
-            g.clip(r);
-            switch (e.getKey()) {
-                case MATA -> {
-                    g.setColor(new Color(22, 58, 28, 150));
-                    g.fill(a);
-                    int p = 36;
-                    for (long j = (long) Math.floor(a.getY() / p); j * p < a.getMaxY(); j++)
-                        for (long i = (long) Math.floor(a.getX() / p); i * p < a.getMaxX(); i++) {
-                            double q = h(i, j, 1);
-                            if (q > 0.55) continue;
-                            double x = i * p + h(i, j, 2) * p, y = j * p + h(i, j, 3) * p;
-                            int k = (int) (q * 100) % 4;
-                            g.setColor(k == 0 ? new Color(120, 86, 40, 150) : k == 1 ? new Color(150, 110, 50, 130) : k == 2 ? new Color(70, 100, 40, 140) : new Color(96, 70, 34, 140));
-                            g.fill(new Ellipse2D.Double(x - 3, y - 1.5, 6 + q * 4, 3 + q * 2));
-                        }
-                }
-                case CERRADO -> {
-                    g.setColor(new Color(212, 178, 84, 120));
-                    g.fill(a);
-                    g.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                    int p = 26;
-                    for (long j = (long) Math.floor(a.getY() / p); j * p < a.getMaxY(); j++)
-                        for (long i = (long) Math.floor(a.getX() / p); i * p < a.getMaxX(); i++) {
-                            double q = h(i, j, 4);
-                            if (q > 0.6) continue;
-                            double x = i * p + h(i, j, 5) * p, y = j * p + h(i, j, 6) * p;
-                            g.setColor(q < 0.2 ? new Color(160, 130, 50, 160) : new Color(232, 204, 110, 150));
-                            g.draw(new Line2D.Double(x, y, x - 3 + q * 6, y - 7));
-                            g.draw(new Line2D.Double(x + 2, y, x + 4, y - 6));
-                        }
-                    g.setStroke(new BasicStroke(1f));
-                }
-                case SERRA -> {
-                    g.setColor(new Color(150, 128, 96, 150));
-                    g.fill(a);
-                    int p = 30;
-                    for (long j = (long) Math.floor(a.getY() / p); j * p < a.getMaxY(); j++)
-                        for (long i = (long) Math.floor(a.getX() / p); i * p < a.getMaxX(); i++) {
-                            double q = h(i, j, 7);
-                            double x = i * p + h(i, j, 8) * p, y = j * p + h(i, j, 9) * p;
-                            if (q < 0.18) {   // laje de pedra aparecendo
-                                g.setColor(new Color(128, 122, 112, 120));
-                                g.fill(new Ellipse2D.Double(x - 14, y - 6, 28 + q * 40, 12 + q * 16));
-                            } else if (q < 0.7) {   // cascalho
-                                g.setColor(q < 0.45 ? new Color(110, 100, 88, 170) : new Color(186, 176, 160, 160));
-                                g.fill(new Ellipse2D.Double(x, y, 3 + q * 3, 2 + q * 2));
-                            }
-                        }
-                }
-                case LAGO -> { }
+    // Cor de cada bioma por cima da grama: {r, g, b, alfa} (na ordem de Mundo.Bioma)
+    private static final int[][] COR_BIOMA = {
+        {212, 180, 86, 125},   // cerrado: capim dourado
+        {22, 60, 30, 150},     // mata atlântica: chão escuro e úmido
+        {46, 122, 104, 100},   // pantanal: verde molhado
+        {150, 130, 100, 145},  // serra: cascalho
+        {170, 216, 100, 85},   // pampa: campo verde-claro
+        {204, 178, 128, 160},  // caatinga: chão seco
+    };
+
+    private static Campo corBiomaDe;
+    private static BufferedImage corBioma;
+
+    /**
+     * Imagem pequena (1 px = 1 célula do mapa de biomas) com a cor de cada bioma, borrada para
+     * a passagem de um bioma para o outro ficar suave. É esticada por cima da grama.
+     */
+    private static synchronized BufferedImage corDosBiomas(Campo c) {
+        if (corBiomaDe == c) return corBioma;
+        int w = c.biomaLargura(), h = c.biomaAltura();
+        float[][] ch = new float[4][w * h];   // pré-multiplicado: r*a, g*a, b*a, a
+        for (int j = 0; j < h; j++)
+            for (int i = 0; i < w; i++) {
+                int cod = c.codigoBioma(i, j);
+                if (cod == 0) continue;
+                int[] k = COR_BIOMA[cod - 1];
+                float a = k[3] / 255f;
+                int p = j * w + i;
+                ch[0][p] = k[0] * a; ch[1][p] = k[1] * a; ch[2][p] = k[2] * a; ch[3][p] = a;
             }
-            g.setClip(clip0);
+        for (int passada = 0; passada < 3; passada++) for (float[] v : ch) borrar(v, w, h, 3);
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        for (int p = 0; p < w * h; p++) {
+            float a = ch[3][p];
+            if (a <= 0.004f) continue;
+            int r = Math.min(255, Math.round(ch[0][p] / a)), g = Math.min(255, Math.round(ch[1][p] / a)), b = Math.min(255, Math.round(ch[2][p] / a));
+            img.setRGB(p % w, p / w, (Math.min(255, Math.round(a * 255)) << 24) | (r << 16) | (g << 8) | b);
+        }
+        corBioma = img;
+        corBiomaDe = c;
+        return img;
+    }
+
+    /** Borrão simples (média numa caixa de lado 2r+1), na horizontal e na vertical. */
+    private static void borrar(float[] v, int w, int h, int r) {
+        float[] t = new float[v.length];
+        for (int j = 0; j < h; j++) {
+            float soma = 0; int n = 0;
+            for (int i = -r; i <= r; i++) if (i >= 0 && i < w) { soma += v[j * w + i]; n++; }
+            for (int i = 0; i < w; i++) {
+                t[j * w + i] = soma / n;
+                int sai = i - r, entra = i + r + 1;
+                if (sai >= 0) { soma -= v[j * w + sai]; n--; }
+                if (entra < w) { soma += v[j * w + entra]; n++; }
+            }
+        }
+        for (int i = 0; i < w; i++) {
+            float soma = 0; int n = 0;
+            for (int j = -r; j <= r; j++) if (j >= 0 && j < h) { soma += t[j * w + i]; n++; }
+            for (int j = 0; j < h; j++) {
+                v[j * w + i] = soma / n;
+                int sai = j - r, entra = j + r + 1;
+                if (sai >= 0) { soma -= t[sai * w + i]; n--; }
+                if (entra < h) { soma += t[entra * w + i]; n++; }
+            }
+        }
+    }
+
+    /**
+     * Chão de cada bioma: a cor (suave) e os detalhes miúdos — folhas na mata, capim dourado no
+     * cerrado, cascalho na serra, poças e capim molhado no pantanal, capim baixo no pampa e chão
+     * rachado com pedrinhas na caatinga. Perto da fronteira os detalhes se misturam.
+     */
+    private static void chaoDosBiomas(Graphics2D g, Campo c, Rectangle2D vis) {
+        BufferedImage cor = corDosBiomas(c);
+        Object interp = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(cor, 0, 0, cor.getWidth() * Campo.BC, cor.getHeight() * Campo.BC, null);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, interp == null ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : interp);
+
+        Rectangle2D a = expandir(vis, 40);
+        int p = 28;
+        g.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        for (long j = (long) Math.floor(a.getY() / p); j * p < a.getMaxY(); j++)
+            for (long i = (long) Math.floor(a.getX() / p); i * p < a.getMaxX(); i++) {
+                double q = h(i, j, 1);
+                double x = i * p + h(i, j, 2) * p, y = j * p + h(i, j, 3) * p;
+                // tremida na consulta: na fronteira os detalhes dos dois biomas se misturam
+                backend.Mundo.Bioma b = c.biomaEm(x + (h(i, j, 12) - 0.5) * 120, y + (h(i, j, 13) - 0.5) * 120);
+                if (b == null) continue;
+                switch (b) {
+                    case MATA -> {
+                        if (q > 0.55) continue;
+                        int k = (int) (q * 100) % 4;
+                        g.setColor(k == 0 ? new Color(120, 86, 40, 150) : k == 1 ? new Color(150, 110, 50, 130) : k == 2 ? new Color(70, 100, 40, 140) : new Color(96, 70, 34, 140));
+                        g.fill(new Ellipse2D.Double(x - 3, y - 1.5, 6 + q * 4, 3 + q * 2));
+                    }
+                    case CERRADO -> {
+                        if (q > 0.62) continue;
+                        g.setColor(q < 0.2 ? new Color(160, 130, 50, 160) : new Color(232, 204, 110, 150));
+                        g.draw(new Line2D.Double(x, y, x - 3 + q * 6, y - 7));
+                        g.draw(new Line2D.Double(x + 2, y, x + 4, y - 6));
+                    }
+                    case SERRA -> {
+                        if (q < 0.16) {   // laje de pedra aparecendo
+                            g.setColor(new Color(128, 122, 112, 120));
+                            g.fill(new Ellipse2D.Double(x - 14, y - 6, 28 + q * 40, 12 + q * 16));
+                        } else if (q < 0.7) {   // cascalho
+                            g.setColor(q < 0.45 ? new Color(110, 100, 88, 170) : new Color(186, 176, 160, 160));
+                            g.fill(new Ellipse2D.Double(x, y, 3 + q * 3, 2 + q * 2));
+                        }
+                    }
+                    case PANTANAL -> {
+                        if (q < 0.07) {   // poça rasa
+                            double w = 14 + q * 160, hh = 6 + q * 60;
+                            g.setColor(new Color(70, 110, 80, 120));
+                            g.fill(new Ellipse2D.Double(x - w / 2 - 2, y - hh / 2 - 1, w + 4, hh + 2));
+                            g.setColor(new Color(96, 160, 196, 170));
+                            g.fill(new Ellipse2D.Double(x - w / 2, y - hh / 2, w, hh));
+                            g.setColor(new Color(210, 236, 250, 120));
+                            g.fill(new Ellipse2D.Double(x - w / 4, y - hh / 3, w / 3, hh / 4));
+                        } else if (q < 0.5) {
+                            g.setColor(q < 0.25 ? new Color(40, 104, 70, 170) : new Color(84, 150, 92, 150));
+                            g.draw(new Line2D.Double(x, y, x - 2 + q * 4, y - 8));
+                            g.draw(new Line2D.Double(x + 2, y, x + 3, y - 6));
+                        }
+                    }
+                    case PAMPA -> {
+                        if (q < 0.5) {
+                            g.setColor(q < 0.18 ? new Color(120, 176, 70, 150) : new Color(196, 232, 130, 140));
+                            g.draw(new Line2D.Double(x, y, x - 1 + q * 2, y - 4));
+                        } else if (q < 0.53) {
+                            g.setColor(q < 0.515 ? new Color(250, 250, 246, 200) : new Color(250, 226, 90, 200));
+                            g.fill(new Ellipse2D.Double(x - 1.5, y - 1.5, 3, 3));
+                        }
+                    }
+                    case CAATINGA -> {
+                        if (q < 0.09) {   // chão rachado
+                            g.setColor(new Color(130, 104, 70, 150));
+                            double ang = q * 70;
+                            double x2 = x + Math.cos(ang) * 14, y2 = y + Math.sin(ang) * 8;
+                            g.draw(new Line2D.Double(x, y, x2, y2));
+                            g.draw(new Line2D.Double(x2, y2, x2 + 7, y2 - 5));
+                            g.draw(new Line2D.Double(x2, y2, x2 + 4, y2 + 7));
+                        } else if (q < 0.45) {   // pedrinhas
+                            g.setColor(q < 0.25 ? new Color(150, 128, 100, 170) : new Color(226, 210, 176, 160));
+                            g.fill(new Ellipse2D.Double(x, y, 2.5 + q * 3, 2 + q * 2));
+                        } else if (q < 0.56) {   // capim seco
+                            g.setColor(new Color(196, 166, 104, 160));
+                            g.draw(new Line2D.Double(x, y, x - 2, y - 6));
+                            g.draw(new Line2D.Double(x + 2, y, x + 3, y - 5));
+                        }
+                    }
+                }
+            }
+        g.setStroke(new BasicStroke(1f));
+    }
+
+    /** Mandacaru: o cacto da caatinga (tronco e braços para cima). */
+    private static void cacto(Graphics2D g, Campo.Coisa k) {
+        Random r = new Random(k.semente());
+        double x = k.x(), y = k.y(), alt = k.tam() * 2.6, w = Math.max(6, k.tam() * 0.42);
+        g.setColor(new Color(0, 0, 0, 55));
+        g.fill(new Ellipse2D.Double(x - w * 1.6 + 6, y - 4, w * 3.2, 9));
+        Color esc = new Color(40, 98, 64), med = new Color(64, 136, 84), cla = new Color(120, 182, 120);
+        int bracos = 1 + r.nextInt(3);
+        for (int b = 0; b < bracos; b++) {
+            int lado = b % 2 == 0 ? 1 : -1;
+            double by = y - alt * (0.35 + r.nextDouble() * 0.25), bx = x + lado * w * 1.5, topo = by - alt * (0.25 + r.nextDouble() * 0.2);
+            Path2D br = new Path2D.Double();
+            br.moveTo(x, by + w * 0.4);
+            br.lineTo(bx - lado * w * 0.1, by + w * 0.4);
+            br.quadTo(bx + lado * w * 0.4, by + w * 0.4, bx + lado * w * 0.4, by - w * 0.2);
+            br.lineTo(bx + lado * w * 0.4, topo);
+            br.quadTo(bx, topo - w * 0.6, bx - lado * w * 0.4, topo);
+            br.lineTo(bx - lado * w * 0.4, by - w * 0.4);
+            br.lineTo(x, by - w * 0.4);
+            br.closePath();
+            g.setColor(esc);
+            g.fill(br);
+            g.setColor(med);
+            g.fill(new RoundRectangle2D.Double(bx - w * 0.22, topo + 2, w * 0.36, by - topo - 2, w * 0.3, w * 0.3));
+        }
+        RoundRectangle2D tronco = new RoundRectangle2D.Double(x - w / 2, y - alt, w, alt, w, w);
+        g.setColor(esc);
+        g.fill(new RoundRectangle2D.Double(x - w / 2 - 1, y - alt - 1, w + 2, alt + 2, w, w));
+        g.setColor(med);
+        g.fill(tronco);
+        g.setColor(cla);
+        g.fill(new RoundRectangle2D.Double(x - w * 0.3, y - alt + 3, w * 0.22, alt - 6, w * 0.2, w * 0.2));
+        g.setColor(new Color(30, 70, 44, 160));
+        g.setStroke(new BasicStroke(0.8f));
+        g.draw(new Line2D.Double(x + w * 0.1, y - alt + 4, x + w * 0.1, y - 2));
+        if (r.nextInt(3) == 0) {   // florzinha no topo
+            g.setColor(new Color(240, 240, 236));
+            g.fill(new Ellipse2D.Double(x - 3, y - alt - 4, 6, 5));
+        }
+        g.setStroke(new BasicStroke(1f));
+    }
+
+    /** Touceira de brejo (pantanal): terra molhada e taboas. */
+    private static void brejo(Graphics2D g, Campo.Coisa k) {
+        Random r = new Random(k.semente());
+        double s = k.tam();
+        g.setColor(new Color(50, 90, 60, 90));
+        g.fill(new Ellipse2D.Double(k.x() - s * 0.8, k.y() - s * 0.3, s * 1.6, s * 0.6));
+        int n = 1 + r.nextInt(2);
+        for (int i = 0; i < n; i++) taboa(g, k.x() + (r.nextDouble() - 0.5) * s, k.y() + (r.nextDouble() - 0.5) * s * 0.3, r);
+    }
+
+    /** Capim baixo e fofo do pampa. */
+    private static void capimBaixo(Graphics2D g, Campo.Coisa k) {
+        Random r = new Random(k.semente());
+        g.setStroke(new BasicStroke(1.1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        int n = (int) (k.tam() * 0.9);
+        for (int i = 0; i < n; i++) {
+            double x = k.x() + (r.nextDouble() - 0.5) * k.tam() * 1.6, y = k.y() + (r.nextDouble() - 0.5) * k.tam() * 0.7;
+            double alt = 3 + r.nextDouble() * 4, inc = (r.nextDouble() - 0.5) * 4;
+            g.setColor(r.nextInt(3) == 0 ? new Color(206, 236, 140, 200) : new Color(110, 170, 66, 200));
+            g.draw(new Line2D.Double(x, y, x + inc, y - alt));
+        }
+    }
+
+    /** Mato seco da caatinga (cor de palha). */
+    private static void matoSeco(Graphics2D g, Campo.Coisa k) {
+        Random r = new Random(k.semente());
+        g.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        int n = (int) (k.tam() * 0.9);
+        for (int i = 0; i < n; i++) {
+            double x = k.x() + (r.nextDouble() - 0.5) * k.tam() * 1.6, y = k.y() + (r.nextDouble() - 0.5) * k.tam() * 0.8;
+            double alt = 5 + r.nextDouble() * 7, inc = (r.nextDouble() - 0.5) * 6;
+            g.setColor(r.nextInt(3) == 0 ? new Color(214, 190, 130, 210) : new Color(156, 126, 80, 210));
+            g.draw(new QuadCurve2D.Double(x, y, x + inc * 0.3, y - alt * 0.6, x + inc, y - alt));
         }
     }
 

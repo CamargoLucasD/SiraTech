@@ -178,6 +178,11 @@ public class JogoEstado {
             e.jogadorLugar = p.getProperty("jogador.lugar", "");
             // etapa 9: save de antes do anel de regiões (versão 1): o mundo foi empurrado ANEL para dentro
             if ("1".equals(p.getProperty("versao", "1")) && !Double.isNaN(e.jogadorX)) { e.jogadorX += Mundo.ANEL; e.jogadorY += Mundo.ANEL; }
+            // mundo aberto: save de antes (versão 1 ou 2, lotes alinhados) — anda junto com o lote em que estava
+            if (!"3".equals(p.getProperty("versao", "1")) && !Double.isNaN(e.jogadorX) && Mundo.atual().lotes().size() > 1) {
+                double[] q = Mundo.atual().daGradeAntiga(e.jogadorX, e.jogadorY);
+                e.jogadorX = q[0]; e.jogadorY = q[1];
+            }
         } catch (Exception ex) { e.jogadorX = e.jogadorY = Double.NaN; }
         for (String k : p.stringPropertyNames()) {
             try {
